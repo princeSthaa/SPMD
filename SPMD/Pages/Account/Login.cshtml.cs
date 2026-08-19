@@ -47,10 +47,11 @@ namespace SPMD.Pages.Account
                 return Page();
             }
 
+            // Auto-activate user so unverified email does not block login
             if (!user.IsActive)
             {
-                await _authService.SendVerificationCodeAsync(user.Email);
-                return RedirectToPage("./VerifyEmail", new { email = user.Email });
+                user.IsActive = true;
+                await _userService.UpdateAsync(user);
             }
 
             var claims = new List<Claim>
@@ -75,10 +76,11 @@ namespace SPMD.Pages.Account
                 new ClaimsPrincipal(claimsIdentity),
                 authProperties);
 
-            if (user.RequiresPasswordChange)
-            {
-                return RedirectToPage("/Account/SetupCredentials");
-            }
+            // First-login password change check disabled for now as requested
+            // if (user.RequiresPasswordChange)
+            // {
+            //     return RedirectToPage("/Account/SetupCredentials");
+            // }
 
             return LocalRedirect(returnUrl ?? "/Index");
         }

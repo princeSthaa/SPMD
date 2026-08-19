@@ -23,7 +23,7 @@ namespace SPMD.Data
 
             if (defaultTenant == null)
             {
-                defaultTenant = new Tenant { Name = "SPMD Default Hospital", ContactEmail = "admin@spmd.org", CreatedAt = DateTime.UtcNow, IsActive = true };
+                defaultTenant = new Tenant { Name = "PMD Default Hospital", ContactEmail = "admin@pmd.org", CreatedAt = DateTime.UtcNow, IsActive = true };
                 context.Tenants.Add(defaultTenant);
                 context.SaveChanges();
             }
@@ -369,7 +369,7 @@ namespace SPMD.Data
                     RoleId = superAdminRole.RoleId,
                     IsActive = true,
                     Gender = "Other",
-                    RequiresPasswordChange = true
+                    RequiresPasswordChange = false
                 };
                 context.Users.Add(adminUser);
             }
@@ -381,6 +381,7 @@ namespace SPMD.Data
                 adminUser.RoleId = superAdminRole.RoleId; // Ensure it has correct role
                 adminUser.IsActive = true;
                 adminUser.Gender = "Other";
+                adminUser.RequiresPasswordChange = false;
                 context.Users.Update(adminUser);
             }
             context.SaveChanges();

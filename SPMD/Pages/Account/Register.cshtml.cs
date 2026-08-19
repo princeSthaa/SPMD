@@ -18,14 +18,25 @@ namespace SPMD.Pages.Account
         [BindProperty]
         public RegisterDto Input { get; set; } = new();
 
-        public IActionResult OnGet()
+        public void OnGet()
         {
-            return RedirectToPage("./Login");
         }
 
-        public IActionResult OnPost()
+        public async Task<IActionResult> OnPostAsync()
         {
-            return RedirectToPage("./Login");
+            if (!ModelState.IsValid)
+            {
+                return Page();
+            }
+
+            var user = await _authService.RegisterAsync(Input);
+            if (user == null)
+            {
+                ModelState.AddModelError(string.Empty, "Registration failed. An account with this email may already exist or the role is invalid.");
+                return Page();
+            }
+
+            return RedirectToPage("./Login", new { success = "Account created successfully! You can now log in." });
         }
     }
 }
