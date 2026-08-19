@@ -6,11 +6,13 @@ namespace SPMD.Models
 {
     public enum BatchStatus
     {
-        Quarantined,
-        Available,
-        Recalled,
-        Expired,
-        Exhausted
+        Available = 0,    // Active available for clinical dispensing
+        Allocated = 1,    // Stored on shelves & active for dispensing
+        Received = 2,     // Stage 1: Received at dock, pending put-away/shelf allocation
+        Quarantined = 3,
+        Recalled = 4,
+        Expired = 5,
+        Exhausted = 6
     }
 
     public class MedicineBatch : IMustHaveTenant
@@ -55,6 +57,18 @@ namespace SPMD.Models
 
         [Timestamp]
         public byte[] RowVersion { get; set; } = null!;
+
+        // Multi-Level Storage Allocations
+        public List<BatchStorageAllocation> StorageAllocations { get; set; } = new();
+
+        // Profit & Loss and Archive Analytics (Computed)
+        public int SoldQuantity => Math.Max(0, InitialQuantity - QuantityAvailable);
+        public decimal EffectiveSellingPrice => SellingPrice ?? (Medicine != null && Medicine.PricePerUnit > 0 ? Medicine.PricePerUnit : (UnitCost > 0 ? Math.Round(UnitCost * 1.25m, 2) : 0m));
+        public decimal RealizedProfit => SoldQuantity * Math.Max(0m, EffectiveSellingPrice - UnitCost);
+        public decimal ExpiredLoss => (Status == BatchStatus.Expired || ExpiryDate <= DateTime.UtcNow) ? (QuantityAvailable > 0 ? QuantityAvailable * UnitCost : (InitialQuantity > 0 && SoldQuantity == 0 ? InitialQuantity * UnitCost : 0m)) : 0m;
+        public bool IsExpired => ExpiryDate <= DateTime.UtcNow || Status == BatchStatus.Expired;
+        public bool IsSoldOut => QuantityAvailable == 0 && (Status == BatchStatus.Exhausted || !IsExpired);
+        public bool IsArchived => Status == BatchStatus.Exhausted || Status == BatchStatus.Expired || Status == BatchStatus.Recalled;
     }
 }
 

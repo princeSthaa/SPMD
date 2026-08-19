@@ -10,6 +10,7 @@ namespace SPMD.Models
         public int TenantId { get; set; }
         public Tenant? Tenant { get; set; }
         public int MedicineId { get; set; }
+        public string MedicineCode => $"M-{MedicineId:D3}";
         public string MedicineName { get; set; } = string.Empty; // Description/SKU Name
         
         // Master Links

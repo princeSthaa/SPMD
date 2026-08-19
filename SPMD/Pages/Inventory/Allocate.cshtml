@@ -1,0 +1,522 @@
+@page
+@model SPMD.Pages.Inventory.AllocateModel
+@{
+    ViewData["Title"] = "Storage Put-Away & Shelf Spillover Allocation";
+}
+
+<div class="container-fluid px-lg-5 mt-4 mb-5">
+    <!-- Header -->
+    <div class="row align-items-center mb-4 animate__animated animate__fadeIn">
+        <div class="col-md-7">
+            <div class="d-flex align-items-center mb-2">
+                <div class="bg-primary text-white p-3 rounded-4 shadow-sm me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <span class="material-symbols-outlined fs-2">shelves</span>
+                </div>
+                <div>
+                    <h1 class="h3 fw-bold text-dark mb-0">Storage Put-Away & Shelf Allocation</h1>
+                    <p class="text-secondary small mb-0">Stage 2: Allocate received batches into shelves with automatic spillover and custom rack/shelf placement.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5 text-md-end">
+            <div class="d-inline-flex gap-2">
+                <a asp-page="/Inventory/Locations" class="btn btn-outline-primary px-3 py-2 rounded-pill fw-medium shadow-sm">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">domain</span> Storage Hierarchy
+                </a>
+                <a asp-page="/Pharmacist/StockFlow" class="btn btn-outline-info px-3 py-2 rounded-pill fw-medium shadow-sm text-dark">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1 text-primary">swap_vert</span> Stock Flow
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+            <span class="material-symbols-outlined text-success fs-4 me-2">check_circle</span>
+            <div>@TempData["SuccessMessage"]</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+            <span class="material-symbols-outlined text-danger fs-4 me-2">error</span>
+            <div>@TempData["ErrorMessage"]</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- Left: Received Batches Staged at Dock -->
+        <div class="col-xl-4 col-lg-5">
+            <div class="card border-0 rounded-4 shadow-sm bg-white h-100">
+                <div class="card-header bg-surface-container-low p-4 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="fw-bold text-primary mb-0 d-flex align-items-center">
+                            <span class="material-symbols-outlined me-2">pending</span> Staged at Receiving Dock
+                        </h5>
+                        <span class="small text-muted">Batches verified via GRN awaiting shelf placement</span>
+                    </div>
+                    <span class="badge bg-warning text-dark font-data-mono px-2 py-1">@Model.ReceivedBatches.Count Pending</span>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.ReceivedBatches.Any())
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var b in Model.ReceivedBatches)
+                            {
+                                var isSelected = Model.SelectedBatch?.MedicineBatchId == b.MedicineBatchId;
+                                <a asp-page="./Allocate" asp-route-batchId="@b.MedicineBatchId" class="list-group-item list-group-item-action p-4 border-bottom @(isSelected ? "bg-primary-subtle border-primary" : "")">
+                                    <div class="d-flex justify-content-between align-items-start mb-1">
+                                        <span class="badge bg-primary text-white font-data-mono">@b.SystemBatchNumber</span>
+                                        <span class="badge bg-warning-subtle text-warning-dark border font-data-mono">
+                                            @b.QuantityAvailable Units
+                                        </span>
+                                    </div>
+                                    <h6 class="fw-bold text-dark mb-1">@b.Medicine?.MedicineName</h6>
+                                    <div class="small text-muted font-data-mono">
+                                        <span>Code: @(b.Medicine?.MedicineCode ?? "N/A")</span> &bull; 
+                                        <span>Exp: @b.ExpiryDate.ToString("MMM yyyy")</span>
+                                    </div>
+                                    <div class="small text-secondary mt-1">
+                                        <span class="material-symbols-outlined fs-6 align-middle text-primary me-1">inventory_2</span>
+                                        @(b.Medicine?.DosageForm ?? "Formulation") &bull; @(b.Medicine?.PackSize ?? "Standard Packaging")
+                                    </div>
+                                </a>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="p-5 text-center text-muted">
+                            <span class="material-symbols-outlined fs-1 text-success mb-2">task_alt</span>
+                            <h6 class="text-dark fw-bold">All Batches Allocated!</h6>
+                            <p class="small mb-0">There are no received batches currently waiting for shelf put-away.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Multi-Shelf Allocation Workbench -->
+        <div class="col-xl-8 col-lg-7">
+            @if (Model.SelectedBatch != null)
+            {
+                var curBatch = Model.SelectedBatch;
+                var med = curBatch.Medicine;
+
+                <div class="card border-0 rounded-4 shadow-sm bg-white p-4">
+                    <form method="post" asp-page-handler="Allocate" id="allocationForm">
+                        <input type="hidden" name="batchId" value="@curBatch.MedicineBatchId" />
+
+                        <!-- Batch Overview Banner -->
+                        <div class="p-3 bg-light rounded-4 border mb-4">
+                            <div class="row align-items-center g-3">
+                                <div class="col-md-4 border-end">
+                                    <span class="small text-muted text-uppercase fw-bold">Target Formulation</span>
+                                    <h5 class="fw-bold text-primary mb-0 mt-1">@med?.MedicineName</h5>
+                                    <span class="small text-muted font-data-mono">[@(med?.MedicineCode ?? "N/A")] @(med?.Brand?.Name ?? "Generic")</span>
+                                </div>
+                                <div class="col-md-3 border-end">
+                                    <span class="small text-muted text-uppercase fw-bold">Packaging Unit</span>
+                                    <div class="fw-bold text-dark mt-1">@(med?.DosageForm ?? "Unit")</div>
+                                    <span class="small text-muted font-data-mono">@(med?.PackSize ?? "Standard Box / Bottle")</span>
+                                </div>
+                                <div class="col-md-2 border-end">
+                                    <span class="small text-muted text-uppercase fw-bold">Expiry Date</span>
+                                    <div class="fw-bold text-danger mt-1 font-data-mono">@curBatch.ExpiryDate.ToString("MMM dd, yyyy")</div>
+                                    <span class="small text-muted font-data-mono">Lot: @curBatch.ManufacturerBatchNumber</span>
+                                </div>
+                                <div class="col-md-3 text-md-end">
+                                    <span class="small text-muted text-uppercase fw-bold d-block">Total Batch to Stock</span>
+                                    <h3 class="fw-bold text-success font-data-mono mb-0 mt-1" id="totalBatchUnits">@curBatch.QuantityAvailable <span class="fs-6 text-muted">Units</span></h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 1. Universal Top Line: Warehouse -> Floor -> Room -->
+                        <div class="card border bg-surface-container-low rounded-4 p-3 mb-4">
+                            <div class="mb-2">
+                                <label class="form-label small text-muted text-uppercase fw-bold mb-0">1. Target Storage Location (Universal Facility & Room)</label>
+                            </div>
+
+                            <div class="row g-2 align-items-center">
+                                <div class="col-md-4">
+                                    <small class="text-muted fw-bold d-block">Warehouse</small>
+                                    <select id="warehouseSelect" class="form-select form-select-sm rounded-3">
+                                        <option value="">-- Choose Warehouse --</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted fw-bold d-block">Floor</small>
+                                    <select id="floorSelect" class="form-select form-select-sm rounded-3">
+                                        <option value="">-- Choose Floor --</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <small class="text-muted fw-bold d-block">Storage Room</small>
+                                    <select id="roomSelect" class="form-select form-select-sm rounded-3">
+                                        <option value="">-- Choose Room --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Dynamic Shelf Allocation Rows (Rack -> Shelf -> Qty) -->
+                        <div class="card border rounded-4 overflow-hidden mb-4">
+                            <div class="card-header bg-light p-3 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="fw-bold text-dark mb-0 d-flex align-items-center">
+                                        <span class="material-symbols-outlined text-primary me-2">shelves</span> 2. Shelf Distribution Rows
+                                    </h6>
+                                    <span class="small text-muted">Allocate units across different racks & shelves (e.g. 100 in Rack 1 Shelf 2, 100 in Rack 1 Shelf 3, 50 in Rack 2 Shelf 1).</span>
+                                </div>
+                                <button type="button" id="btnAddShelfRow" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                    <span class="material-symbols-outlined fs-6 align-middle">add</span> Add Another Shelf
+                                </button>
+                            </div>
+                            <div class="card-body p-3">
+                                <div id="shelfRowsContainer">
+                                    <!-- Dynamic Rows Injected by JS -->
+                                </div>
+
+                                <!-- Progress & Validation Summary Bar -->
+                                <div class="p-3 bg-light rounded-3 border mt-3 d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="small text-muted text-uppercase fw-bold d-block">Allocation Status:</span>
+                                        <span id="allocationStatusMessage" class="fw-bold small text-muted">Calculating...</span>
+                                    </div>
+                                    <span class="badge bg-secondary text-white px-3 py-2 fs-6 font-data-mono" id="allocationProgressBadge">
+                                        0 / @curBatch.QuantityAvailable Units Allocated
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Action -->
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <span class="small text-muted">Once confirmed, stock allocations are recorded on each physical shelf and become available for clinical dispensing.</span>
+                            <button type="submit" id="btnSubmitAllocation" class="btn btn-success btn-lg rounded-pill px-5 fw-bold shadow-md" disabled>
+                                <span class="material-symbols-outlined align-middle me-2">check_circle</span> Confirm Put-Away & Stock
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <div class="card border-0 rounded-4 shadow-sm bg-white p-5 text-center text-muted">
+                    <span class="material-symbols-outlined fs-1 text-secondary mb-3">shelves</span>
+                    <h5 class="text-dark fw-bold">No Batch Selected</h5>
+                    <p class="small mb-0">Select a batch from the receiving dock queue on the left to allocate to storage shelves.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .font-data-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+</style>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const hierarchy = @Html.Raw(Model.HierarchyJson);
+            const totalRequiredUnits = @(Model.SelectedBatch?.QuantityAvailable ?? 0);
+
+            const warehouseSelect = document.getElementById('warehouseSelect');
+            const floorSelect = document.getElementById('floorSelect');
+            const roomSelect = document.getElementById('roomSelect');
+            const btnAutoSpillover = document.getElementById('btnAutoSpillover');
+            const btnAddShelfRow = document.getElementById('btnAddShelfRow');
+            const rowsContainer = document.getElementById('shelfRowsContainer');
+            const progressBadge = document.getElementById('allocationProgressBadge');
+            const statusMessage = document.getElementById('allocationStatusMessage');
+            const btnSubmit = document.getElementById('btnSubmitAllocation');
+
+            let currentRacks = [];
+
+            // 1. Populate Warehouses
+            if (warehouseSelect) {
+                hierarchy.forEach(wh => {
+                    const opt = document.createElement('option');
+                    opt.value = wh.WarehouseId;
+                    opt.textContent = `${wh.WarehouseName} [${wh.WarehouseCode}]`;
+                    warehouseSelect.appendChild(opt);
+                });
+
+                warehouseSelect.addEventListener('change', function () {
+                    populateFloors(parseInt(this.value));
+                });
+            }
+
+            function populateFloors(whId) {
+                floorSelect.innerHTML = '<option value="">-- Choose Floor --</option>';
+                roomSelect.innerHTML = '<option value="">-- Choose Room --</option>';
+                currentRacks = [];
+                rowsContainer.innerHTML = '';
+                updateTotalSummary();
+
+                const wh = hierarchy.find(w => w.WarehouseId === whId);
+                if (wh && wh.Floors) {
+                    wh.Floors.forEach(fl => {
+                        const opt = document.createElement('option');
+                        opt.value = fl.FloorId;
+                        opt.textContent = `${fl.FloorName} [${fl.FloorCode}]`;
+                        floorSelect.appendChild(opt);
+                    });
+                    if (wh.Floors.length > 0) {
+                        floorSelect.selectedIndex = 1;
+                        populateRooms(wh.Floors[0].FloorId);
+                    }
+                }
+            }
+
+            if (floorSelect) {
+                floorSelect.addEventListener('change', function () {
+                    populateRooms(parseInt(this.value));
+                });
+            }
+
+            function populateRooms(floorId) {
+                roomSelect.innerHTML = '<option value="">-- Choose Room --</option>';
+                currentRacks = [];
+                rowsContainer.innerHTML = '';
+                updateTotalSummary();
+
+                let foundRoom = null;
+                for (const wh of hierarchy) {
+                    for (const fl of wh.Floors) {
+                        if (fl.FloorId === floorId) {
+                            fl.Rooms.forEach(rm => {
+                                const opt = document.createElement('option');
+                                opt.value = rm.RoomId;
+                                opt.textContent = `${rm.RoomName} [${rm.RoomCode}] (${rm.TemperatureClass})`;
+                                roomSelect.appendChild(opt);
+                            });
+                            if (fl.Rooms.length > 0) {
+                                roomSelect.selectedIndex = 1;
+                                onRoomChanged(fl.Rooms[0].RoomId);
+                            }
+                            return;
+                        }
+                    }
+                }
+            }
+
+            if (roomSelect) {
+                roomSelect.addEventListener('change', function () {
+                    onRoomChanged(parseInt(this.value));
+                });
+            }
+
+            function onRoomChanged(roomId) {
+                currentRacks = [];
+                for (const wh of hierarchy) {
+                    for (const fl of wh.Floors) {
+                        for (const rm of fl.Rooms) {
+                            if (rm.RoomId === roomId) {
+                                currentRacks = rm.Racks || [];
+                                autoFillSpillover();
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Initialize Shelf Rows
+            function autoFillSpillover() {
+                rowsContainer.innerHTML = '';
+                if (!currentRacks || currentRacks.length === 0) {
+                    rowsContainer.innerHTML = '<div class="text-center py-4 text-danger">No racks found in this room. Please create racks and shelves first.</div>';
+                    updateTotalSummary();
+                    return;
+                }
+
+                const firstRack = currentRacks[0];
+                const firstShelf = (firstRack.Shelves && firstRack.Shelves.length > 0) ? firstRack.Shelves[0] : null;
+
+                if (!firstShelf) {
+                    rowsContainer.innerHTML = '<div class="text-center py-4 text-danger">No shelves configured in this room. Please configure shelves first.</div>';
+                    updateTotalSummary();
+                    return;
+                }
+
+                createShelfRow(firstRack.RackId, firstShelf.ShelfId, totalRequiredUnits, 0);
+                updateTotalSummary();
+            }
+
+            // 3. Create a Single-Line Shelf Row (Rack Dropdown, Shelf Dropdown, Quantity Input, Capacity Info, Remove)
+            function createShelfRow(selectedRackId, selectedShelfId, quantity, idx) {
+                const row = document.createElement('div');
+                row.className = 'shelf-row row g-2 align-items-center mb-2 pb-2 border-bottom';
+
+                // Rack Dropdown
+                let rackOptions = '<option value="">-- Select Rack --</option>';
+                currentRacks.forEach(rk => {
+                    rackOptions += `<option value="${rk.RackId}" ${rk.RackId === selectedRackId ? 'selected' : ''}>${rk.RackName} [${rk.RackCode}]</option>`;
+                });
+
+                row.innerHTML = `
+                    <div class="col-md-3">
+                        <small class="text-muted fw-bold">Rack</small>
+                        <select class="form-select form-select-sm rounded-3 rack-select" required>
+                            ${rackOptions}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted fw-bold">Shelf</small>
+                        <select name="allocations[${idx}].ShelfId" class="form-select form-select-sm rounded-3 shelf-select" required>
+                            <option value="">-- Select Shelf --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <small class="text-muted fw-bold">Units to Place</small>
+                        <input type="number" name="allocations[${idx}].Quantity" class="form-control form-control-sm font-data-mono fw-bold text-primary alloc-qty" value="${quantity}" min="1" max="${totalRequiredUnits}" required />
+                    </div>
+                    <div class="col-md-2">
+                        <small class="text-muted fw-bold d-block">Shelf Free Space</small>
+                        <span class="badge bg-light text-dark border font-data-mono shelf-cap-badge">-</span>
+                    </div>
+                    <div class="col-md-1 text-end pt-3">
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-row-btn" title="Remove Shelf Row">
+                            <span class="material-symbols-outlined fs-6 align-middle">delete</span>
+                        </button>
+                    </div>
+                `;
+
+                rowsContainer.appendChild(row);
+
+                const rackSelect = row.querySelector('.rack-select');
+                const shelfSelect = row.querySelector('.shelf-select');
+                const qtyInput = row.querySelector('.alloc-qty');
+
+                function updateShelvesForRack(rkId, preselectShelfId) {
+                    shelfSelect.innerHTML = '<option value="">-- Select Shelf --</option>';
+                    const rk = currentRacks.find(r => r.RackId === rkId);
+                    if (rk && rk.Shelves) {
+                        rk.Shelves.forEach(sh => {
+                            const opt = document.createElement('option');
+                            opt.value = sh.ShelfId;
+                            opt.textContent = `${sh.ShelfName} [${sh.LocationCode}] (Max: ${sh.MaxCapacity})`;
+                            opt.setAttribute('data-free', sh.AvailableCapacity);
+                            opt.setAttribute('data-max', sh.MaxCapacity);
+                            opt.setAttribute('data-occ', sh.CurrentOccupancy);
+                            if (sh.ShelfId === preselectShelfId) opt.selected = true;
+                            shelfSelect.appendChild(opt);
+                        });
+                    }
+                    updateShelfBadge();
+                }
+
+                function updateShelfBadge() {
+                    const badge = row.querySelector('.shelf-cap-badge');
+                    const selectedOpt = shelfSelect.options[shelfSelect.selectedIndex];
+                    if (selectedOpt && selectedOpt.value) {
+                        const free = selectedOpt.getAttribute('data-free');
+                        const max = selectedOpt.getAttribute('data-max');
+                        badge.textContent = `Free: ${free}/${max}`;
+                    } else {
+                        badge.textContent = '-';
+                    }
+                }
+
+                rackSelect.addEventListener('change', function () {
+                    updateShelvesForRack(parseInt(this.value), 0);
+                    updateTotalSummary();
+                });
+
+                shelfSelect.addEventListener('change', function () {
+                    updateShelfBadge();
+                    updateTotalSummary();
+                });
+
+                qtyInput.addEventListener('input', updateTotalSummary);
+
+                // Initial populate for this row
+                if (selectedRackId) {
+                    updateShelvesForRack(selectedRackId, selectedShelfId);
+                }
+            }
+
+            // 4. Update Summary & Total Validation
+            function updateTotalSummary() {
+                const rows = rowsContainer.querySelectorAll('.shelf-row');
+                let sum = 0;
+                rows.forEach((row, index) => {
+                    const shelfSelect = row.querySelector('.shelf-select');
+                    const qtyInput = row.querySelector('.alloc-qty');
+                    if (shelfSelect) shelfSelect.name = `allocations[${index}].ShelfId`;
+                    if (qtyInput) {
+                        qtyInput.name = `allocations[${index}].Quantity`;
+                        sum += parseInt(qtyInput.value) || 0;
+                    }
+                });
+
+                progressBadge.textContent = `${sum} / ${totalRequiredUnits} Units Allocated`;
+
+                if (sum === totalRequiredUnits && sum > 0) {
+                    progressBadge.className = 'badge bg-success text-white px-3 py-2 fs-6';
+                    statusMessage.innerHTML = '<span class="text-success fw-bold d-flex align-items-center"><span class="material-symbols-outlined fs-6 me-1">check_circle</span> Perfectly Balanced. Ready to confirm.</span>';
+                    btnSubmit.disabled = false;
+                } else if (sum < totalRequiredUnits) {
+                    const left = totalRequiredUnits - sum;
+                    progressBadge.className = 'badge bg-warning text-dark px-3 py-2 fs-6';
+                    statusMessage.innerHTML = `<span class="text-warning-dark fw-bold d-flex align-items-center"><span class="material-symbols-outlined fs-6 me-1">warning</span> ${left} unit(s) remaining to allocate.</span>`;
+                    btnSubmit.disabled = true;
+                } else {
+                    const over = sum - totalRequiredUnits;
+                    progressBadge.className = 'badge bg-danger text-white px-3 py-2 fs-6';
+                    statusMessage.innerHTML = `<span class="text-danger fw-bold d-flex align-items-center"><span class="material-symbols-outlined fs-6 me-1">error</span> Over-allocated by ${over} unit(s).</span>`;
+                    btnSubmit.disabled = true;
+                }
+            }
+
+            // 5. Add Shelf Row Button
+            if (btnAddShelfRow) {
+                btnAddShelfRow.addEventListener('click', function () {
+                    const defaultRackId = currentRacks.length > 0 ? currentRacks[0].RackId : 0;
+                    const defaultShelfId = currentRacks.length > 0 && currentRacks[0].Shelves.length > 0 ? currentRacks[0].Shelves[0].ShelfId : 0;
+                    const rowCount = rowsContainer.querySelectorAll('.shelf-row').length;
+                    
+                    // Calculate remaining units
+                    let currentSum = 0;
+                    rowsContainer.querySelectorAll('.alloc-qty').forEach(inp => currentSum += parseInt(inp.value) || 0);
+                    const rem = Math.max(10, totalRequiredUnits - currentSum);
+
+                    createShelfRow(defaultRackId, defaultShelfId, rem, rowCount);
+                    updateTotalSummary();
+                });
+            }
+
+            // 6. Remove Row Handler
+            if (rowsContainer) {
+                rowsContainer.addEventListener('click', function (e) {
+                    if (e.target.closest('.remove-row-btn')) {
+                        const rows = rowsContainer.querySelectorAll('.shelf-row');
+                        if (rows.length > 1) {
+                            e.target.closest('.shelf-row').remove();
+                            updateTotalSummary();
+                        } else {
+                            alert('You must have at least one shelf allocation row.');
+                        }
+                    }
+                });
+            }
+
+            if (btnAutoSpillover) {
+                btnAutoSpillover.addEventListener('click', autoFillSpillover);
+            }
+
+            // Initial auto-selection
+            if (warehouseSelect && hierarchy.length > 0) {
+                warehouseSelect.selectedIndex = 1;
+                populateFloors(hierarchy[0].WarehouseId);
+            }
+        });
+    </script>
+}

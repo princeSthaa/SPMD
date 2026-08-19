@@ -103,8 +103,16 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = UGFnZXNcSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
+[D:/.netProject/SPMD/Pages/Inventory/Allocate.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcSW52ZW50b3J5XEFsbG9jYXRlLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
 [D:/.netProject/SPMD/Pages/Inventory/Dashboard.cshtml]
 build_metadata.AdditionalFiles.TargetPath = UGFnZXNcSW52ZW50b3J5XERhc2hib2FyZC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/.netProject/SPMD/Pages/Inventory/Locations.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcSW52ZW50b3J5XExvY2F0aW9ucy5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
 [D:/.netProject/SPMD/Pages/Medicines/Search.cshtml]
@@ -145,6 +153,10 @@ build_metadata.AdditionalFiles.CssScope =
 
 [D:/.netProject/SPMD/Pages/Pharmacist/Procurement/Receive.cshtml]
 build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUGhhcm1hY2lzdFxQcm9jdXJlbWVudFxSZWNlaXZlLmNzaHRtbA==
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/.netProject/SPMD/Pages/Pharmacist/StockFlow.cshtml]
+build_metadata.AdditionalFiles.TargetPath = UGFnZXNcUGhhcm1hY2lzdFxTdG9ja0Zsb3cuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
 [D:/.netProject/SPMD/Pages/Prescriptions/Create.cshtml]

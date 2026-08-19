@@ -4,84 +4,266 @@
     ViewData["Title"] = "Demand Procurement";
 }
 
-<div class="container mt-4 mb-5">
-    <div class="row align-items-center mb-5 animate__animated animate__fadeIn">
-        <div class="col-md-8">
+<div class="container-fluid px-lg-5 mt-4 mb-5">
+    <div class="row align-items-center mb-4 animate__animated animate__fadeIn">
+        <div class="col-md-7">
             <div class="d-flex align-items-center mb-2">
-                <div class="bg-primary p-2 rounded-lg me-3">
-                    <span class="material-symbols-outlined text-white fs-3">shopping_cart</span>
+                <div class="bg-primary text-white p-3 rounded-4 shadow-sm me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <span class="material-symbols-outlined fs-2">shopping_cart</span>
                 </div>
-                <h1 class="display-5 fw-bold text-primary mb-0">Demand & Procurement</h1>
+                <div>
+                    <h1 class="h3 fw-bold text-dark mb-0">Demand & Purchase Orders</h1>
+                    <p class="text-secondary small mb-0">Generate Good Distribution Practice (GDP) compliant purchase orders with commercial terms and cold-chain logistics.</p>
+                </div>
             </div>
-            <p class="text-secondary fs-5 mb-0">Generate purchase orders and demand stock from authorized suppliers.</p>
         </div>
-        <div class="col-md-4 text-end">
-            <a asp-page="/Pharmacist/MasterData/Index" class="btn btn-outline-secondary px-4 py-2 rounded-pill fw-bold">
-                <span class="material-symbols-outlined align-middle fs-5 me-1">arrow_back</span> Master Data
-            </a>
+        <div class="col-md-5 text-md-end">
+            <div class="d-inline-flex gap-2">
+                <a asp-page="/Pharmacist/StockFlow" class="btn btn-outline-info px-3 py-2 rounded-pill fw-medium shadow-sm text-dark">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1 text-primary">swap_vert</span> Stock Flow
+                </a>
+                <a asp-page="/Inventory/Dashboard" class="btn btn-outline-primary px-3 py-2 rounded-pill fw-medium shadow-sm">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">inventory_2</span> Inventory
+                </a>
+                <a asp-page="/Pharmacist/MasterData/Index" class="btn btn-outline-secondary px-3 py-2 rounded-pill fw-medium shadow-sm">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">dataset</span> Master Data
+                </a>
+            </div>
         </div>
     </div>
 
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+            <span class="material-symbols-outlined text-success fs-4 me-2">check_circle</span>
+            <div>@TempData["SuccessMessage"]</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
     <div class="row g-4 mb-5">
-        <div class="col-md-5 animate__animated animate__fadeInLeft">
-            <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+        <!-- PO Creation Form -->
+        <div class="col-xl-5 col-lg-6">
+            <div class="card shadow-sm border-0 rounded-4 bg-white h-100">
                 <div class="card-header bg-surface-container-low border-bottom p-4">
                     <h5 class="text-primary fw-bold mb-0 d-flex align-items-center">
-                        <span class="material-symbols-outlined me-2">post_add</span> Create Purchase Order
+                        <span class="material-symbols-outlined me-2">post_add</span> Create New Purchase Order (PO)
                     </h5>
                 </div>
                 <div class="card-body p-4">
                     <form method="post" id="poForm">
                         <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
 
-                        <div class="mb-4">
-                            <label class="form-label small text-muted uppercase fw-bold">Select Supplier</label>
-                            <select asp-for="SelectedSupplierId" class="form-select border-outline-variant" required>
-                                <option value="">-- Choose Supplier --</option>
-                                @foreach (var s in Model.Suppliers)
-                                {
-                                    <option value="@s.SupplierId">@s.Name (PAN: @s.TaxId)</option>
-                                }
-                            </select>
-                        </div>
-
+                        <!-- 1. Order Items First -->
                         <div class="mb-3 d-flex justify-content-between align-items-center">
-                            <label class="form-label small text-muted uppercase fw-bold mb-0">Order Items</label>
+                            <label class="form-label small text-muted uppercase fw-bold mb-0">1. Order Medication Items</label>
                             <button type="button" id="addItemBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3">
                                 <span class="material-symbols-outlined align-middle fs-6">add</span> Add Item
                             </button>
                         </div>
 
-                        <div id="itemsContainer">
+                        <div id="itemsContainer" class="mb-4">
                             @for (int i = 0; i < Model.OrderItems.Count; i++)
                             {
                                 <div class="item-row row g-2 mb-3 pb-3 border-bottom border-light align-items-end">
                                     <div class="col-12 col-xl-5">
                                         <small class="text-muted fw-bold">Medicine</small>
-                                        <select name="OrderItems[@i].MedicineId" class="form-select border-outline-variant" required>
-                                            <option value="">Select...</option>
+                                        <select name="OrderItems[@i].MedicineId" class="form-select border-outline-variant medicine-select" required>
+                                            <option value="">-- Choose Medicine --</option>
                                             @foreach(var m in Model.Medicines)
                                             {
-                                                <option value="@m.MedicineId">@m.MedicineName (@(m.Brand?.Name ?? "Gen"))</option>
+                                                <option value="@m.MedicineId" selected="@(Model.OrderItems[i].MedicineId == m.MedicineId)">
+                                                    [@m.MedicineCode] @m.MedicineName (@(m.Brand?.Name ?? "Generic"))
+                                                </option>
                                             }
                                         </select>
                                     </div>
                                     <div class="col-6 col-xl-3">
-                                        <small class="text-muted fw-bold">Qty</small>
-                                        <input type="number" name="OrderItems[@i].Quantity" class="form-control border-outline-variant font-data-mono" required min="1" value="100" />
+                                        <small class="text-muted fw-bold">Qty (Units)</small>
+                                        <input type="number" name="OrderItems[@i].Quantity" class="form-control border-outline-variant font-data-mono item-qty" required min="1" value="@Model.OrderItems[i].Quantity" />
                                     </div>
                                     <div class="col-6 col-xl-3">
-                                        <small class="text-muted fw-bold">Unit Price</small>
-                                        <input type="number" step="0.01" name="OrderItems[@i].UnitPrice" class="form-control border-outline-variant font-data-mono" required min="0" value="0.00" />
+                                        <small class="text-muted fw-bold">Unit Cost (Rs.)</small>
+                                        <input type="number" step="0.01" name="OrderItems[@i].UnitPrice" class="form-control border-outline-variant font-data-mono item-price" required min="0" value="@Model.OrderItems[i].UnitPrice.ToString("F2")" />
                                     </div>
                                     <div class="col-12 col-xl-1 text-end text-xl-center">
-                                        <button type="button" class="btn btn-sm btn-outline-danger remove-item-btn"><span class="material-symbols-outlined align-middle fs-6">delete</span></button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger remove-item-btn" title="Remove Item"><span class="material-symbols-outlined align-middle fs-6">delete</span></button>
                                     </div>
                                 </div>
                             }
                         </div>
 
-                        <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold mt-3 py-3 shadow-sm">
+                        <!-- 2. Supplier Selection -->
+                        <div class="mb-4 p-3 bg-light rounded-4 border">
+                            <label class="form-label small text-muted uppercase fw-bold mb-1 d-flex align-items-center">
+                                <span class="material-symbols-outlined fs-6 me-1 text-primary">local_shipping</span> 2. Selected Supplier
+                            </label>
+                            <select asp-for="SelectedSupplierId" id="supplierSelect" class="form-select border-outline-variant rounded-3" required>
+                                <option value="">-- Choose Supplier --</option>
+                                @foreach (var s in Model.Suppliers)
+                                {
+                                    <option value="@s.SupplierId" selected="@(Model.SelectedSupplierId == s.SupplierId)">
+                                        @s.Name (PAN: @(string.IsNullOrEmpty(s.TaxId) ? "N/A" : s.TaxId))
+                                    </option>
+                                }
+                            </select>
+                            <div id="supplierHint" class="small text-muted mt-2">
+                                <span class="material-symbols-outlined fs-6 align-middle text-primary me-1">info</span>
+                                Supplier auto-selected according to selected medicine.
+                            </div>
+                        </div>
+
+                        <!-- 3. Part A: Commercial & Financial Terms -->
+                        <div class="card border-0 bg-surface-container-low rounded-4 p-3 mb-3">
+                            <div class="d-flex align-items-center mb-3">
+                                <span class="material-symbols-outlined text-primary me-2">receipt_long</span>
+                                <h6 class="fw-bold mb-0 text-dark">Part A: Financial & Commercial Terms</h6>
+                            </div>
+
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label small text-muted fw-bold">Payment Terms</label>
+                                    <select asp-for="PaymentTerms" class="form-select form-select-sm rounded-3">
+                                        @foreach (var opt in Model.PaymentTermsOptions)
+                                        {
+                                            <option value="@opt.Name">@opt.Name</option>
+                                        }
+                                        @if (!Model.PaymentTermsOptions.Any())
+                                        {
+                                            <option value="Net 30 Days">Net 30 Days</option>
+                                            <option value="100% Advance Payment">100% Advance Payment</option>
+                                            <option value="Cash on Delivery (COD)">Cash on Delivery (COD)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-muted fw-bold">Payment Method</label>
+                                    <select asp-for="PaymentMethod" class="form-select form-select-sm rounded-3">
+                                        @foreach (var opt in Model.PaymentMethodsOptions)
+                                        {
+                                            <option value="@opt.Name">@opt.Name</option>
+                                        }
+                                        @if (!Model.PaymentMethodsOptions.Any())
+                                        {
+                                            <option value="Bank Transfer / Wire">Bank Transfer / Wire</option>
+                                            <option value="Account Payee Cheque">Account Payee Cheque</option>
+                                            <option value="Cash Disbursement">Cash Disbursement</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label small text-muted fw-bold">Discount %</label>
+                                    <input type="number" step="0.1" asp-for="DiscountPercentage" id="discountInput" class="form-control form-control-sm font-data-mono" value="0.0" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label small text-muted fw-bold">VAT Rate %</label>
+                                    <input type="number" step="0.1" asp-for="TaxRate" id="taxInput" class="form-control form-control-sm font-data-mono" value="13.0" />
+                                </div>
+                                <div class="col-4">
+                                    <label class="form-label small text-muted fw-bold">Freight Fee (Rs.)</label>
+                                    <input type="number" step="0.01" asp-for="ShippingFee" id="shippingFeeInput" class="form-control form-control-sm font-data-mono" value="0.00" />
+                                </div>
+                            </div>
+
+                            <!-- Live Price Summary -->
+                            <div class="p-2 bg-white rounded-3 border mt-2 small font-data-mono">
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Subtotal:</span>
+                                    <span class="fw-bold" id="summarySubtotal">Rs. 0.00</span>
+                                </div>
+                                <div class="d-flex justify-content-between text-success">
+                                    <span>Discount (<span id="summaryDiscountPct">0</span>%):</span>
+                                    <span>-Rs. <span id="summaryDiscount">0.00</span></span>
+                                </div>
+                                <div class="d-flex justify-content-between text-dark">
+                                    <span>13% VAT:</span>
+                                    <span>+Rs. <span id="summaryTax">0.00</span></span>
+                                </div>
+                                <div class="d-flex justify-content-between text-dark">
+                                    <span>Freight Fee:</span>
+                                    <span>+Rs. <span id="summaryShipping">0.00</span></span>
+                                </div>
+                                <div class="d-flex justify-content-between text-primary fw-bold pt-1 border-top mt-1 fs-6">
+                                    <span>Grand Total:</span>
+                                    <span id="summaryGrandTotal">Rs. 0.00</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Part B: Shipping & Logistics Strategy -->
+                        <div class="card border-0 bg-surface-container-low rounded-4 p-3 mb-4">
+                            <div class="d-flex align-items-center mb-3">
+                                <span class="material-symbols-outlined text-info me-2">local_shipping</span>
+                                <h6 class="fw-bold mb-0 text-dark">Part B: Shipping & Logistics Strategy</h6>
+                            </div>
+
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label small text-muted fw-bold">Shipping Method</label>
+                                    <select asp-for="ShippingMethod" class="form-select form-select-sm rounded-3">
+                                        @foreach (var opt in Model.ShippingMethodsOptions)
+                                        {
+                                            <option value="@opt.Name">@opt.Name</option>
+                                        }
+                                        @if (!Model.ShippingMethodsOptions.Any())
+                                        {
+                                            <option value="Standard Road Freight">Standard Road Freight</option>
+                                            <option value="Refrigerated Cold-Chain Van">Refrigerated Cold-Chain Van</option>
+                                            <option value="Express Air Cargo">Express Air Cargo</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-muted fw-bold">Storage Temp Class</label>
+                                    <select asp-for="StorageTemperatureClass" class="form-select form-select-sm rounded-3">
+                                        @foreach (var opt in Model.StorageTemperatureOptions)
+                                        {
+                                            <option value="@opt.Name">@opt.Name</option>
+                                        }
+                                        @if (!Model.StorageTemperatureOptions.Any())
+                                        {
+                                            <option value="Ambient (15-25°C)">Ambient (15-25°C)</option>
+                                            <option value="Cold Chain (2-8°C)">Cold Chain (2-8°C)</option>
+                                            <option value="Deep Freeze (-20°C)">Deep Freeze (-20°C)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-muted fw-bold">Lead Time / Delivery Days</label>
+                                    <input type="number" asp-for="ExpectedDeliveryDays" class="form-control form-control-sm font-data-mono" value="7" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-muted fw-bold">Freight Terms</label>
+                                    <select asp-for="FreightTerms" class="form-select form-select-sm rounded-3">
+                                        @foreach (var opt in Model.FreightTermsOptions)
+                                        {
+                                            <option value="@opt.Name">@opt.Name</option>
+                                        }
+                                        @if (!Model.FreightTermsOptions.Any())
+                                        {
+                                            <option value="Prepaid by Supplier (DDP)">Prepaid by Supplier (DDP)</option>
+                                            <option value="Collect on Delivery (FOB)">Collect on Delivery (FOB)</option>
+                                            <option value="Cost, Insurance & Freight (CIF)">Cost, Insurance & Freight (CIF)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small text-muted fw-bold">Destination Facility / Warehouse *</label>
+                                    <select asp-for="DestinationStore" class="form-select form-select-sm rounded-3" required>
+                                        @foreach (var wh in Model.Warehouses)
+                                        {
+                                            <option value="@wh.Name">@wh.Name [@wh.Code] - @(wh.Address ?? "Main Campus")</option>
+                                        }
+                                        @if (!Model.Warehouses.Any())
+                                        {
+                                            <option value="Main Central Warehouse">Main Central Warehouse</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold py-3 shadow-sm">
                             <span class="material-symbols-outlined align-middle me-2">send</span> Submit Purchase Order
                         </button>
                     </form>
@@ -89,11 +271,12 @@
             </div>
         </div>
 
-        <div class="col-md-7 animate__animated animate__fadeInRight">
-            <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+        <!-- PO History Table -->
+        <div class="col-xl-7 col-lg-6">
+            <div class="card shadow-sm border-0 rounded-4 bg-white h-100">
                 <div class="card-header bg-surface-container-low border-bottom p-4">
                     <h5 class="text-primary fw-bold mb-0 d-flex align-items-center">
-                        <span class="material-symbols-outlined me-2">receipt_long</span> Purchase Order History
+                        <span class="material-symbols-outlined me-2">receipt_long</span> Purchase Order History & Terms
                     </h5>
                 </div>
                 <div class="card-body p-0">
@@ -101,49 +284,66 @@
                         <table class="table table-hover align-middle mb-0">
                             <thead class="bg-light small uppercase text-muted">
                                 <tr>
-                                    <th class="ps-4">PO Number</th>
-                                    <th>Date</th>
+                                    <th class="ps-4">PO Reference</th>
+                                    <th>Date & Expected</th>
                                     <th>Supplier</th>
-                                    <th>Total Value</th>
+                                    <th>Terms & Logistics</th>
+                                    <th>Grand Total</th>
                                     <th>Status</th>
-                                    <th class="pe-4 text-end">Actions</th>
+                                    <th class="pe-4 text-end">Pipeline</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody class="small">
                                 @foreach (var po in Model.PurchaseOrders)
                                 {
-                                    var total = po.Items.Sum(i => i.QuantityOrdered * i.UnitCost);
                                     <tr>
-                                        <td class="ps-4 text-primary fw-bold font-data-mono">PO-#@po.PurchaseOrderId.ToString("D4")</td>
-                                        <td class="text-muted">@po.OrderDate.ToString("MMM dd, yyyy")</td>
+                                        <td class="ps-4">
+                                            <span class="text-primary fw-bold font-data-mono">@po.OrderNumber</span>
+                                            @if (!string.IsNullOrEmpty(po.QuotationNumber))
+                                            {
+                                                <div class="small text-muted">Ref: @po.QuotationNumber</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="text-dark">@po.OrderDate.ToString("MMM dd, yyyy")</div>
+                                            @if (po.ExpectedDeliveryDate.HasValue)
+                                            {
+                                                <div class="small text-muted">Exp: @po.ExpectedDeliveryDate.Value.ToString("MMM dd, yyyy")</div>
+                                            }
+                                        </td>
                                         <td class="fw-bold">@po.Supplier?.Name</td>
-                                        <td class="font-data-mono">Rs. @total.ToString("N2")</td>
+                                        <td>
+                                            <div><span class="badge bg-light text-dark border">@po.PaymentTerms</span> &bull; <span class="badge bg-light text-dark border">@po.PaymentMethod</span></div>
+                                            <div class="small text-muted mt-1"><span class="badge bg-info-subtle text-info border">@po.ShippingMethod</span></div>
+                                            <div class="small text-muted">Dest: @po.DestinationStore</div>
+                                        </td>
+                                        <td class="font-data-mono fw-bold text-dark fs-6">Rs. @po.GrandTotalAmount.ToString("N2")</td>
                                         <td>
                                             @if(po.Status == SPMD.Models.PurchaseOrderStatus.Draft) {
                                                 <span class="badge bg-warning-container text-warning-dark border-warning">DRAFT</span>
                                             } else if (po.Status == SPMD.Models.PurchaseOrderStatus.FullyReceived) {
                                                 <span class="badge bg-success-container text-success border-success">RECEIVED</span>
                                             } else {
-                                                <span class="badge bg-secondary">@po.Status.ToString().ToUpper()</span>
+                                                <span class="badge bg-primary text-white">@po.Status.ToString().ToUpper()</span>
                                             }
                                         </td>
                                         <td class="pe-4 text-end">
                                             @if (po.Status == SPMD.Models.PurchaseOrderStatus.Sent)
                                             {
-                                                <a asp-page="/Pharmacist/Procurement/Receive" asp-route-poId="@po.PurchaseOrderId" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm d-flex align-items-center">
-                                                    <span class="material-symbols-outlined fs-6 me-1">inventory</span> Receive (GRN)
+                                                <a asp-page="/Pharmacist/StockFlow" class="badge bg-info-subtle text-info border text-decoration-none d-inline-flex align-items-center">
+                                                    <span class="material-symbols-outlined fs-6 me-1">swap_vert</span> Inflow Track
                                                 </a>
                                             }
                                             else
                                             {
-                                                <span class="badge bg-secondary">@po.Status</span>
+                                                <span class="badge bg-light text-muted border">Completed</span>
                                             }
                                         </td>
                                     </tr>
                                 }
                                 @if(!Model.PurchaseOrders.Any())
                                 {
-                                    <tr><td colspan="6" class="text-center py-4 text-muted">No purchase orders found.</td></tr>
+                                    <tr><td colspan="7" class="text-center py-4 text-muted">No purchase orders recorded yet.</td></tr>
                                 }
                             </tbody>
                         </table>
@@ -155,9 +355,7 @@
 </div>
 
 <style>
-    .rounded-xl { border-radius: 1rem !important; }
-    .uppercase { text-transform: uppercase; }
-    .font-data-mono { font-family: var(--font-family-mono); }
+    .font-data-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     .bg-warning-container { background-color: #fffbeb; color: #92400e; }
     .border-warning { border: 1px solid #fde68a; }
     .text-warning-dark { color: #854d0e; }
@@ -168,8 +366,107 @@
 @section Scripts {
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            let itemIndex = 1;
-            
+            const medicineMetadata = @Html.Raw(Model.MedicineMetadataJson);
+            const metaMap = {};
+            medicineMetadata.forEach(m => metaMap[m.MedicineId] = m);
+
+            const supplierSelect = document.getElementById('supplierSelect');
+            const supplierHint = document.getElementById('supplierHint');
+            let itemIndex = document.querySelectorAll('.item-row').length;
+
+            function recalculateTotals() {
+                let subtotal = 0;
+                document.querySelectorAll('.item-row').forEach(row => {
+                    const qty = parseFloat(row.querySelector('.item-qty')?.value || 0);
+                    const price = parseFloat(row.querySelector('.item-price')?.value || 0);
+                    subtotal += (qty * price);
+                });
+
+                const discountPct = parseFloat(document.getElementById('discountInput')?.value || 0);
+                const taxPct = parseFloat(document.getElementById('taxInput')?.value || 13);
+                const shipping = parseFloat(document.getElementById('shippingFeeInput')?.value || 0);
+
+                const discountVal = subtotal * (discountPct / 100);
+                const taxableVal = Math.max(0, subtotal - discountVal);
+                const taxVal = taxableVal * (taxPct / 100);
+                const grandTotal = taxableVal + taxVal + shipping;
+
+                document.getElementById('summarySubtotal').textContent = 'Rs. ' + subtotal.toFixed(2);
+                document.getElementById('summaryDiscountPct').textContent = discountPct;
+                document.getElementById('summaryDiscount').textContent = discountVal.toFixed(2);
+                document.getElementById('summaryTax').textContent = taxVal.toFixed(2);
+                document.getElementById('summaryShipping').textContent = shipping.toFixed(2);
+                document.getElementById('summaryGrandTotal').textContent = 'Rs. ' + grandTotal.toFixed(2);
+            }
+
+            function updateSupplierForMedicine(medId, rowElement) {
+                const meta = metaMap[medId];
+                if (!meta) return;
+
+                if (rowElement) {
+                    const priceInput = rowElement.querySelector('.item-price');
+                    const qtyInput = rowElement.querySelector('.item-qty');
+                    if (priceInput && (!priceInput.value || parseFloat(priceInput.value) <= 0)) {
+                        priceInput.value = meta.EstimatedUnitCost.toFixed(2);
+                    }
+                    if (qtyInput && (!qtyInput.value || parseInt(qtyInput.value) <= 0)) {
+                        qtyInput.value = meta.DefaultQuantity;
+                    }
+                }
+
+                if (meta.PrimarySupplierId && meta.PrimarySupplierId > 0) {
+                    const option = supplierSelect.querySelector(`option[value="${meta.PrimarySupplierId}"]`);
+                    if (option) {
+                        supplierSelect.value = meta.PrimarySupplierId;
+                        supplierHint.innerHTML = `<span class="badge bg-success-subtle text-success me-1">Auto-selected</span> Primary supplier for <strong>${meta.MedicineName}</strong> [${meta.MedicineCode}] selected.`;
+                        recalculateTotals();
+                        return;
+                    }
+                }
+
+                if (meta.SupplierIds && meta.SupplierIds.length > 0) {
+                    const firstSuppId = meta.SupplierIds[0];
+                    const option = supplierSelect.querySelector(`option[value="${firstSuppId}"]`);
+                    if (option) {
+                        supplierSelect.value = firstSuppId;
+                        supplierHint.innerHTML = `<span class="badge bg-info-subtle text-info me-1">Matched</span> Supplier for <strong>${meta.MedicineName}</strong> matched.`;
+                        recalculateTotals();
+                        return;
+                    }
+                }
+
+                recalculateTotals();
+            }
+
+            function attachMedicineChangeListener(row) {
+                const medSelect = row.querySelector('.medicine-select');
+                if (medSelect) {
+                    medSelect.addEventListener('change', function() {
+                        const val = parseInt(this.value);
+                        if (val > 0) {
+                            updateSupplierForMedicine(val, row);
+                        }
+                    });
+                }
+                const inputs = row.querySelectorAll('.item-qty, .item-price');
+                inputs.forEach(inp => inp.addEventListener('input', recalculateTotals));
+            }
+
+            document.querySelectorAll('.item-row').forEach(row => {
+                attachMedicineChangeListener(row);
+                const medSelect = row.querySelector('.medicine-select');
+                if (medSelect && medSelect.value) {
+                    const val = parseInt(medSelect.value);
+                    if (val > 0) {
+                        updateSupplierForMedicine(val, row);
+                    }
+                }
+            });
+
+            document.getElementById('discountInput')?.addEventListener('input', recalculateTotals);
+            document.getElementById('taxInput')?.addEventListener('input', recalculateTotals);
+            document.getElementById('shippingFeeInput')?.addEventListener('input', recalculateTotals);
+
             document.getElementById('addItemBtn').addEventListener('click', function() {
                 const container = document.getElementById('itemsContainer');
                 const firstRow = container.querySelector('.item-row');
@@ -177,7 +474,6 @@
                 if(firstRow) {
                     const newRow = firstRow.cloneNode(true);
                     
-                    // Update name attributes to reflect new index
                     newRow.querySelectorAll('select, input').forEach(input => {
                         const oldName = input.getAttribute('name');
                         if(oldName) {
@@ -185,14 +481,18 @@
                             input.setAttribute('name', newName);
                         }
                         if(input.tagName === 'INPUT') {
-                            if(input.type === 'number' && input.name.includes('Quantity')) input.value = 100;
-                            else if(input.type === 'number') input.value = '0.00';
-                            else input.value = '';
+                            if(input.name.includes('Quantity')) input.value = 50;
+                            else if(input.name.includes('UnitPrice')) input.value = '0.00';
+                        }
+                        if(input.tagName === 'SELECT') {
+                            input.selectedIndex = 0;
                         }
                     });
                     
                     container.appendChild(newRow);
+                    attachMedicineChangeListener(newRow);
                     itemIndex++;
+                    recalculateTotals();
                 }
             });
 
@@ -201,11 +501,14 @@
                     const rows = this.querySelectorAll('.item-row');
                     if(rows.length > 1) {
                         e.target.closest('.item-row').remove();
+                        recalculateTotals();
                     } else {
                         alert("You must have at least one item in the order.");
                     }
                 }
             });
+
+            recalculateTotals();
         });
     </script>
 }

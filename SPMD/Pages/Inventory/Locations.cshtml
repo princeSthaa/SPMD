@@ -1,0 +1,480 @@
+@page
+@model SPMD.Pages.Inventory.LocationsModel
+@{
+    ViewData["Title"] = "Physical Storage Hierarchy & Locations";
+}
+
+<div class="container-fluid px-lg-5 mt-4 mb-5">
+    <!-- Header -->
+    <div class="row align-items-center mb-4 animate__animated animate__fadeIn">
+        <div class="col-md-7">
+            <div class="d-flex align-items-center mb-2">
+                <div class="bg-primary text-white p-3 rounded-4 shadow-sm me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <span class="material-symbols-outlined fs-2">domain</span>
+                </div>
+                <div>
+                    <h1 class="h3 fw-bold text-dark mb-0">Storage Hierarchy & Locations</h1>
+                    <p class="text-secondary small mb-0">Manage facilities, floors, rooms, racks, and shelves with multi-level capacity tracking.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5 text-md-end">
+            <div class="d-inline-flex gap-2">
+                <button type="button" class="btn btn-primary px-3 py-2 rounded-pill fw-bold shadow-sm d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#addWarehouseModal">
+                    <span class="material-symbols-outlined fs-6 me-1">add_business</span> Add Warehouse
+                </button>
+                <a asp-page="/Inventory/Dashboard" class="btn btn-outline-primary px-3 py-2 rounded-pill fw-medium shadow-sm">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">inventory_2</span> Inventory
+                </a>
+                <a asp-page="/Pharmacist/StockFlow" class="btn btn-outline-info px-3 py-2 rounded-pill fw-medium shadow-sm text-dark">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1 text-primary">swap_vert</span> Stock Flow
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+            <span class="material-symbols-outlined text-success fs-4 me-2">check_circle</span>
+            <div>@TempData["SuccessMessage"]</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+            <span class="material-symbols-outlined text-danger fs-4 me-2">error</span>
+            <div>@TempData["ErrorMessage"]</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Quick Stats Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-xl col-md-4 col-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white text-center">
+                <span class="text-muted small text-uppercase fw-bold">Warehouses</span>
+                <h3 class="fw-bold text-primary mb-0 mt-1">@Model.TotalWarehouses</h3>
+            </div>
+        </div>
+        <div class="col-xl col-md-4 col-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white text-center">
+                <span class="text-muted small text-uppercase fw-bold">Floor Levels</span>
+                <h3 class="fw-bold text-dark mb-0 mt-1">@Model.TotalFloors</h3>
+            </div>
+        </div>
+        <div class="col-xl col-md-4 col-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white text-center">
+                <span class="text-muted small text-uppercase fw-bold">Storage Rooms</span>
+                <h3 class="fw-bold text-info mb-0 mt-1">@Model.TotalRooms</h3>
+            </div>
+        </div>
+        <div class="col-xl col-md-4 col-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white text-center">
+                <span class="text-muted small text-uppercase fw-bold">Storage Racks</span>
+                <h3 class="fw-bold text-secondary mb-0 mt-1">@Model.TotalRacks</h3>
+            </div>
+        </div>
+        <div class="col-xl col-md-4 col-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white text-center">
+                <span class="text-muted small text-uppercase fw-bold">Total Shelves</span>
+                <h3 class="fw-bold text-success mb-0 mt-1">@Model.TotalShelves</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hierarchical Structure View -->
+    <div class="row g-4">
+        @if (Model.Warehouses.Any())
+        {
+            @foreach (var wh in Model.Warehouses)
+            {
+                <div class="col-12 animate__animated animate__fadeInUp">
+                    <div class="card border-0 rounded-4 shadow-sm bg-white overflow-hidden mb-3">
+                        <!-- Level 1: Warehouse Header -->
+                        <div class="card-header bg-primary text-white p-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div class="d-flex align-items-center">
+                                <span class="material-symbols-outlined fs-2 me-3">warehouse</span>
+                                <div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <h4 class="fw-bold mb-0 text-white">@wh.Name</h4>
+                                        <span class="badge bg-white text-primary font-data-mono px-2">@wh.Code</span>
+                                    </div>
+                                    <span class="small text-white-50">@(string.IsNullOrEmpty(wh.Address) ? "Primary Facility" : wh.Address)</span>
+                                </div>
+                            </div>
+                            <div>
+                                <button type="button" class="btn btn-light btn-sm rounded-pill px-3 fw-bold text-primary btn-add-floor" data-wh-id="@wh.WarehouseId" data-wh-name="@wh.Name">
+                                    <span class="material-symbols-outlined fs-6 align-middle me-1">add</span> Add Floor
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Level 2: Floors -->
+                        <div class="card-body p-4 bg-light">
+                            @if (wh.Floors.Any())
+                            {
+                                <div class="row g-3">
+                                    @foreach (var floor in wh.Floors.OrderBy(f => f.FloorNumber))
+                                    {
+                                        <div class="col-12">
+                                            <div class="card border-0 rounded-4 shadow-sm bg-white p-3">
+                                                <div class="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
+                                                    <div class="d-flex align-items-center">
+                                                        <span class="material-symbols-outlined text-secondary me-2">layers</span>
+                                                        <h6 class="fw-bold text-dark mb-0">@floor.Name</h6>
+                                                        <span class="badge bg-light text-muted border font-data-mono ms-2">@floor.Code</span>
+                                                    </div>
+                                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 btn-add-room" data-floor-id="@floor.FloorId" data-floor-name="@floor.Name">
+                                                        <span class="material-symbols-outlined fs-6 align-middle me-1">add</span> Add Room
+                                                    </button>
+                                                </div>
+
+                                                <!-- Level 3: Rooms -->
+                                                @if (floor.Rooms.Any())
+                                                {
+                                                    <div class="row g-3">
+                                                        @foreach (var room in floor.Rooms)
+                                                        {
+                                                            var isCold = room.TemperatureClass.Contains("Cold", StringComparison.OrdinalIgnoreCase);
+                                                            <div class="col-lg-6 col-12">
+                                                                <div class="card border rounded-3 p-3 bg-light h-100">
+                                                                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                                                                        <div>
+                                                                            <div class="fw-bold text-dark d-flex align-items-center gap-2">
+                                                                                <span>@room.Name</span>
+                                                                                <span class="badge bg-white text-dark border font-data-mono" style="font-size: 0.7rem;">@room.Code</span>
+                                                                            </div>
+                                                                            <span class="badge @(isCold ? "bg-info-subtle text-info border border-info-subtle" : "bg-light text-secondary border")" style="font-size: 0.7rem;">
+                                                                                <span class="material-symbols-outlined fs-6 align-middle me-1">@(isCold ? "ac_unit" : "thermostat")</span>
+                                                                                @room.TemperatureClass
+                                                                            </span>
+                                                                        </div>
+                                                                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1 btn-add-rack" data-room-id="@room.RoomId" data-room-name="@room.Name">
+                                                                            <span class="material-symbols-outlined fs-6 align-middle">add</span> Rack
+                                                                        </button>
+                                                                    </div>
+
+                                                                    <!-- Level 4: Racks & Level 5: Shelves -->
+                                                                    @if (room.Racks.Any())
+                                                                    {
+                                                                        <div class="space-y-2">
+                                                                            @foreach (var rack in room.Racks)
+                                                                            {
+                                                                                <div class="p-2 bg-white rounded-2 border mb-2">
+                                                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                                                        <span class="small fw-bold text-dark font-data-mono d-flex align-items-center">
+                                                                                            <span class="material-symbols-outlined fs-6 text-muted me-1">view_column</span> @rack.Name
+                                                                                        </span>
+                                                                                        <button type="button" class="btn btn-sm btn-link text-primary p-0 text-decoration-none small btn-add-shelf" data-rack-id="@rack.RackId" data-rack-name="@rack.Name">
+                                                                                            <span class="material-symbols-outlined fs-6 align-middle">add</span> Shelf
+                                                                                        </button>
+                                                                                    </div>
+
+                                                                                    <!-- Shelves Grid -->
+                                                                                    <div class="d-flex flex-wrap gap-1">
+                                                                                        @if (rack.Shelves.Any())
+                                                                                        {
+                                                                                            @foreach (var shelf in rack.Shelves)
+                                                                                            {
+                                                                                                var allocatedUnits = shelf.Allocations.Sum(a => a.Quantity);
+                                                                                                <span class="badge @(allocatedUnits > 0 ? "bg-success-subtle text-success border border-success-subtle" : "bg-light text-muted border") font-data-mono p-2 rounded-2" title="@shelf.FullHierarchyPath (Capacity: @shelf.MaxCapacityUnits)">
+                                                                                                    <span class="material-symbols-outlined fs-6 align-middle me-1">shelves</span>
+                                                                                                    @shelf.Name (@allocatedUnits/@shelf.MaxCapacityUnits units)
+                                                                                                </span>
+                                                                                            }
+                                                                                        }
+                                                                                        else
+                                                                                        {
+                                                                                            <span class="small text-muted fst-italic">No shelves added yet.</span>
+                                                                                        }
+                                                                                    </div>
+                                                                                </div>
+                                                                            }
+                                                                        </div>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <div class="text-center text-muted small py-2">No racks added in this room.</div>
+                                                                    }
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <div class="text-center text-muted small py-2">No storage rooms added on this floor.</div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center py-4 text-muted">
+                                    <p class="small mb-2">No floor levels added to this warehouse.</p>
+                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 btn-add-floor" data-wh-id="@wh.WarehouseId" data-wh-name="@wh.Name">
+                                        + Add Ground Floor
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12 text-center py-5">
+                <div class="card border-0 bg-white p-5 rounded-4 shadow-sm">
+                    <span class="material-symbols-outlined text-secondary display-4 mb-3">warehouse</span>
+                    <h4 class="text-dark mb-2">No Warehouses Configured</h4>
+                    <p class="text-muted mb-3">Create your first facility warehouse to begin organizing floors, rooms, racks, and shelves.</p>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addWarehouseModal">
+                        Add Main Warehouse
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<!-- 1. Add Warehouse Modal -->
+<div class="modal fade" id="addWarehouseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="post" asp-page-handler="AddWarehouse">
+                <div class="modal-header bg-primary text-white p-4">
+                    <h5 class="modal-title fw-bold"><span class="material-symbols-outlined align-middle me-2">warehouse</span> Add Warehouse Facility</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Warehouse Name *</label>
+                        <input type="text" name="name" class="form-control rounded-3" placeholder="e.g. Main Central Warehouse" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Warehouse Code</label>
+                        <input type="text" name="code" class="form-control rounded-3 font-data-mono" placeholder="e.g. MCW" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Physical Address / Campus Block</label>
+                        <input type="text" name="address" class="form-control rounded-3" placeholder="e.g. Block A, Main Campus" />
+                    </div>
+                </div>
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Create Warehouse</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Add Floor Modal -->
+<div class="modal fade" id="addFloorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="post" asp-page-handler="AddFloor">
+                <input type="hidden" name="warehouseId" id="floorWhId" />
+                <div class="modal-header bg-primary text-white p-4">
+                    <h5 class="modal-title fw-bold"><span class="material-symbols-outlined align-middle me-2">layers</span> Add Floor Level</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <span class="small text-muted d-block">Target Warehouse:</span>
+                        <strong class="text-dark fs-6" id="floorWhNameLabel">-</strong>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Floor Level Name *</label>
+                        <input type="text" name="name" class="form-control rounded-3" placeholder="e.g. Ground Floor, 1st Floor, Basement" required />
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Floor Code</label>
+                            <input type="text" name="code" class="form-control rounded-3 font-data-mono" placeholder="e.g. GF, 1F" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Floor Number</label>
+                            <input type="number" name="floorNumber" class="form-control rounded-3 font-data-mono" value="0" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Add Floor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Add Room Modal -->
+<div class="modal fade" id="addRoomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="post" asp-page-handler="AddRoom">
+                <input type="hidden" name="floorId" id="roomFloorId" />
+                <div class="modal-header bg-primary text-white p-4">
+                    <h5 class="modal-title fw-bold"><span class="material-symbols-outlined align-middle me-2">meeting_room</span> Add Storage Room</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <span class="small text-muted d-block">Target Floor:</span>
+                        <strong class="text-dark fs-6" id="roomFloorNameLabel">-</strong>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Room Name *</label>
+                        <input type="text" name="name" class="form-control rounded-3" placeholder="e.g. Room 101 (General), Cold Room 102" required />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Room Code</label>
+                            <input type="text" name="code" class="form-control rounded-3 font-data-mono" placeholder="e.g. R101" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Temp Classification</label>
+                            <select name="temperatureClass" class="form-select rounded-3">
+                                <option value="Ambient (15-25°C)">Ambient (15-25°C)</option>
+                                <option value="Cold Chain (2-8°C)">Cold Chain (2-8°C)</option>
+                                <option value="Frozen (-20°C)">Frozen (-20°C)</option>
+                                <option value="Controlled Vault">Controlled Vault</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Add Room</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Add Rack Modal -->
+<div class="modal fade" id="addRackModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="post" asp-page-handler="AddRack">
+                <input type="hidden" name="roomId" id="rackRoomId" />
+                <div class="modal-header bg-primary text-white p-4">
+                    <h5 class="modal-title fw-bold"><span class="material-symbols-outlined align-middle me-2">view_column</span> Add Storage Rack / Bay</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <span class="small text-muted d-block">Target Room:</span>
+                        <strong class="text-dark fs-6" id="rackRoomNameLabel">-</strong>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Rack Name *</label>
+                        <input type="text" name="name" class="form-control rounded-3" placeholder="e.g. Rack-A1, Bay C-1" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Rack Code</label>
+                        <input type="text" name="code" class="form-control rounded-3 font-data-mono" placeholder="e.g. RA1" />
+                    </div>
+                </div>
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Add Rack</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 5. Add Shelf Modal -->
+<div class="modal fade" id="addShelfModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="post" asp-page-handler="AddShelf">
+                <input type="hidden" name="rackId" id="shelfRackId" />
+                <div class="modal-header bg-primary text-white p-4">
+                    <h5 class="modal-title fw-bold"><span class="material-symbols-outlined align-middle me-2">shelves</span> Add Storage Shelf</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <span class="small text-muted d-block">Target Rack:</span>
+                        <strong class="text-dark fs-6" id="shelfRackNameLabel">-</strong>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Shelf Name *</label>
+                        <input type="text" name="name" class="form-control rounded-3" placeholder="e.g. Shelf-01, Shelf-A, Bin-01" required />
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Shelf Code</label>
+                            <input type="text" name="code" class="form-control rounded-3 font-data-mono" placeholder="e.g. S01" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Max Capacity (Units)</label>
+                            <input type="number" name="maxCapacityUnits" class="form-control rounded-3 font-data-mono" value="500" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Add Shelf</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .font-data-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+</style>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const addFloorModal = new bootstrap.Modal(document.getElementById('addFloorModal'));
+            const addRoomModal = new bootstrap.Modal(document.getElementById('addRoomModal'));
+            const addRackModal = new bootstrap.Modal(document.getElementById('addRackModal'));
+            const addShelfModal = new bootstrap.Modal(document.getElementById('addShelfModal'));
+
+            document.querySelectorAll('.btn-add-floor').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.getElementById('floorWhId').value = this.getAttribute('data-wh-id');
+                    document.getElementById('floorWhNameLabel').textContent = this.getAttribute('data-wh-name');
+                    addFloorModal.show();
+                });
+            });
+
+            document.querySelectorAll('.btn-add-room').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.getElementById('roomFloorId').value = this.getAttribute('data-floor-id');
+                    document.getElementById('roomFloorNameLabel').textContent = this.getAttribute('data-floor-name');
+                    addRoomModal.show();
+                });
+            });
+
+            document.querySelectorAll('.btn-add-rack').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.getElementById('rackRoomId').value = this.getAttribute('data-room-id');
+                    document.getElementById('rackRoomNameLabel').textContent = this.getAttribute('data-room-name');
+                    addRackModal.show();
+                });
+            });
+
+            document.querySelectorAll('.btn-add-shelf').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.getElementById('shelfRackId').value = this.getAttribute('data-rack-id');
+                    document.getElementById('shelfRackNameLabel').textContent = this.getAttribute('data-rack-name');
+                    addShelfModal.show();
+                });
+            });
+        });
+    </script>
+}

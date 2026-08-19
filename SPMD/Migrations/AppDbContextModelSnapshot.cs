@@ -110,6 +110,54 @@ namespace SPMD.Migrations
                     b.ToTable("AuditLog", (string)null);
                 });
 
+            modelBuilder.Entity("SPMD.Models.BatchStorageAllocation", b =>
+                {
+                    b.Property<int>("BatchStorageAllocationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BatchStorageAllocationId"));
+
+                    b.Property<DateTime>("AllocatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("AllocatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MedicineBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ShelfId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StorageLocationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("BatchStorageAllocationId");
+
+                    b.HasIndex("AllocatedByUserId");
+
+                    b.HasIndex("MedicineBatchId");
+
+                    b.HasIndex("ShelfId");
+
+                    b.HasIndex("StorageLocationId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("BatchStorageAllocation", (string)null);
+                });
+
             modelBuilder.Entity("SPMD.Models.Brand", b =>
                 {
                     b.Property<int>("BrandId")
@@ -290,6 +338,48 @@ namespace SPMD.Migrations
                     b.ToTable("DrugInteractions");
                 });
 
+            modelBuilder.Entity("SPMD.Models.Floor", b =>
+                {
+                    b.Property<int>("FloorId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FloorId"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FloorNumber")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WarehouseId")
+                        .HasColumnType("int");
+
+                    b.HasKey("FloorId");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("WarehouseId");
+
+                    b.ToTable("Floor", (string)null);
+                });
+
             modelBuilder.Entity("SPMD.Models.GenericName", b =>
                 {
                     b.Property<int>("GenericNameId")
@@ -341,6 +431,13 @@ namespace SPMD.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("GoodsReceiptId"));
 
+                    b.Property<string>("DeliveryChallanNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("GeneralRemarks")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("PurchaseOrderId")
                         .HasColumnType("int");
 
@@ -360,13 +457,21 @@ namespace SPMD.Migrations
                     b.Property<int>("SupplierId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("SupplierInvoiceDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("SupplierInvoiceNumber")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("TotalInvoiceAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalReturnedAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -381,6 +486,68 @@ namespace SPMD.Migrations
                     b.HasIndex("TenantId");
 
                     b.ToTable("GoodsReceipt", (string)null);
+                });
+
+            modelBuilder.Entity("SPMD.Models.GoodsReceiptReturn", b =>
+                {
+                    b.Property<int>("GoodsReceiptReturnId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("GoodsReceiptReturnId"));
+
+                    b.Property<int>("GoodsReceiptId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MedicineId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PurchaseOrderItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityAccepted")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityOrdered")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityReturned")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ReportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReportedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReturnRemarks")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("GoodsReceiptReturnId");
+
+                    b.HasIndex("GoodsReceiptId");
+
+                    b.HasIndex("MedicineId");
+
+                    b.HasIndex("PurchaseOrderItemId");
+
+                    b.HasIndex("ReportedByUserId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("GoodsReceiptReturn", (string)null);
                 });
 
             modelBuilder.Entity("SPMD.Models.Manufacturer", b =>
@@ -862,6 +1029,45 @@ namespace SPMD.Migrations
                     b.ToTable("PrescriptionItem", (string)null);
                 });
 
+            modelBuilder.Entity("SPMD.Models.ProcurementOption", b =>
+                {
+                    b.Property<int>("ProcurementOptionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProcurementOptionId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("OptionType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProcurementOptionId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("ProcurementOptions");
+                });
+
             modelBuilder.Entity("SPMD.Models.PurchaseOrder", b =>
                 {
                     b.Property<int>("PurchaseOrderId")
@@ -873,8 +1079,22 @@ namespace SPMD.Migrations
                     b.Property<int>("CreatedByUserId")
                         .HasColumnType("int");
 
+                    b.Property<string>("DestinationStore")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("DiscountPercentage")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime?>("ExpectedDeliveryDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("FreightTerms")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
@@ -886,14 +1106,46 @@ namespace SPMD.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PaymentTerms")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("QuotationNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("ShippingFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ShippingMethod")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("ShippingTerms")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<string>("StorageTemperatureClass")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<int>("SupplierId")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("TaxRate")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("TenantId")
                         .HasColumnType("int");
@@ -951,6 +1203,45 @@ namespace SPMD.Migrations
                     b.ToTable("PurchaseOrderItem", (string)null);
                 });
 
+            modelBuilder.Entity("SPMD.Models.Rack", b =>
+                {
+                    b.Property<int>("RackId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RackId"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RackId");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("Rack", (string)null);
+                });
+
             modelBuilder.Entity("SPMD.Models.Role", b =>
                 {
                     b.Property<int>("RoleId")
@@ -965,6 +1256,151 @@ namespace SPMD.Migrations
                     b.HasKey("RoleId");
 
                     b.ToTable("Role", (string)null);
+                });
+
+            modelBuilder.Entity("SPMD.Models.Room", b =>
+                {
+                    b.Property<int>("RoomId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RoomId"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FloorId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TemperatureClass")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RoomId");
+
+                    b.HasIndex("FloorId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("Room", (string)null);
+                });
+
+            modelBuilder.Entity("SPMD.Models.Shelf", b =>
+                {
+                    b.Property<int>("ShelfId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ShelfId"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MaxCapacityUnits")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("RackId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ShelfId");
+
+                    b.HasIndex("RackId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("Shelf", (string)null);
+                });
+
+            modelBuilder.Entity("SPMD.Models.StorageLocation", b =>
+                {
+                    b.Property<int>("StorageLocationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("StorageLocationId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Floor")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LocationCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Rack")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Room")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Shelf")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TemperatureClass")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Warehouse")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("StorageLocationId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("StorageLocation", (string)null);
                 });
 
             modelBuilder.Entity("SPMD.Models.Supplier", b =>
@@ -1118,6 +1554,44 @@ namespace SPMD.Migrations
                     b.ToTable("User", (string)null);
                 });
 
+            modelBuilder.Entity("SPMD.Models.Warehouse", b =>
+                {
+                    b.Property<int>("WarehouseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("WarehouseId"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("WarehouseId");
+
+                    b.HasIndex("TenantId");
+
+                    b.ToTable("Warehouse", (string)null);
+                });
+
             modelBuilder.Entity("SPMD.Models.AllergyRecord", b =>
                 {
                     b.HasOne("SPMD.Models.Medicine", "Medicine")
@@ -1154,6 +1628,45 @@ namespace SPMD.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("SPMD.Models.BatchStorageAllocation", b =>
+                {
+                    b.HasOne("SPMD.Models.User", "AllocatedByUser")
+                        .WithMany()
+                        .HasForeignKey("AllocatedByUserId");
+
+                    b.HasOne("SPMD.Models.MedicineBatch", "MedicineBatch")
+                        .WithMany("StorageAllocations")
+                        .HasForeignKey("MedicineBatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SPMD.Models.Shelf", "Shelf")
+                        .WithMany("Allocations")
+                        .HasForeignKey("ShelfId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SPMD.Models.StorageLocation", "StorageLocation")
+                        .WithMany("Allocations")
+                        .HasForeignKey("StorageLocationId");
+
+                    b.HasOne("SPMD.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AllocatedByUser");
+
+                    b.Navigation("MedicineBatch");
+
+                    b.Navigation("Shelf");
+
+                    b.Navigation("StorageLocation");
 
                     b.Navigation("Tenant");
                 });
@@ -1252,6 +1765,25 @@ namespace SPMD.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("SPMD.Models.Floor", b =>
+                {
+                    b.HasOne("SPMD.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SPMD.Models.Warehouse", "Warehouse")
+                        .WithMany("Floors")
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+
+                    b.Navigation("Warehouse");
+                });
+
             modelBuilder.Entity("SPMD.Models.GenericName", b =>
                 {
                     b.HasOne("SPMD.Models.Tenant", "Tenant")
@@ -1292,6 +1824,45 @@ namespace SPMD.Migrations
                     b.Navigation("ReceivedByUser");
 
                     b.Navigation("Supplier");
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("SPMD.Models.GoodsReceiptReturn", b =>
+                {
+                    b.HasOne("SPMD.Models.GoodsReceipt", "GoodsReceipt")
+                        .WithMany("Returns")
+                        .HasForeignKey("GoodsReceiptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SPMD.Models.Medicine", "Medicine")
+                        .WithMany()
+                        .HasForeignKey("MedicineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SPMD.Models.PurchaseOrderItem", "PurchaseOrderItem")
+                        .WithMany()
+                        .HasForeignKey("PurchaseOrderItemId");
+
+                    b.HasOne("SPMD.Models.User", "ReportedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReportedByUserId");
+
+                    b.HasOne("SPMD.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("GoodsReceipt");
+
+                    b.Navigation("Medicine");
+
+                    b.Navigation("PurchaseOrderItem");
+
+                    b.Navigation("ReportedByUser");
 
                     b.Navigation("Tenant");
                 });
@@ -1501,6 +2072,17 @@ namespace SPMD.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("SPMD.Models.ProcurementOption", b =>
+                {
+                    b.HasOne("SPMD.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("SPMD.Models.PurchaseOrder", b =>
                 {
                     b.HasOne("SPMD.Models.User", "CreatedByUser")
@@ -1555,6 +2137,74 @@ namespace SPMD.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("SPMD.Models.Rack", b =>
+                {
+                    b.HasOne("SPMD.Models.Room", "Room")
+                        .WithMany("Racks")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SPMD.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("SPMD.Models.Room", b =>
+                {
+                    b.HasOne("SPMD.Models.Floor", "Floor")
+                        .WithMany("Rooms")
+                        .HasForeignKey("FloorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SPMD.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Floor");
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("SPMD.Models.Shelf", b =>
+                {
+                    b.HasOne("SPMD.Models.Rack", "Rack")
+                        .WithMany("Shelves")
+                        .HasForeignKey("RackId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SPMD.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Rack");
+
+                    b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("SPMD.Models.StorageLocation", b =>
+                {
+                    b.HasOne("SPMD.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("SPMD.Models.Supplier", b =>
                 {
                     b.HasOne("SPMD.Models.Tenant", "Tenant")
@@ -1585,6 +2235,17 @@ namespace SPMD.Migrations
                     b.Navigation("Tenant");
                 });
 
+            modelBuilder.Entity("SPMD.Models.Warehouse", b =>
+                {
+                    b.HasOne("SPMD.Models.Tenant", "Tenant")
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Tenant");
+                });
+
             modelBuilder.Entity("SPMD.Models.Doctor", b =>
                 {
                     b.Navigation("DispensingRecords");
@@ -1592,9 +2253,16 @@ namespace SPMD.Migrations
                     b.Navigation("Prescriptions");
                 });
 
+            modelBuilder.Entity("SPMD.Models.Floor", b =>
+                {
+                    b.Navigation("Rooms");
+                });
+
             modelBuilder.Entity("SPMD.Models.GoodsReceipt", b =>
                 {
                     b.Navigation("Batches");
+
+                    b.Navigation("Returns");
                 });
 
             modelBuilder.Entity("SPMD.Models.Medicine", b =>
@@ -1604,6 +2272,11 @@ namespace SPMD.Migrations
                     b.Navigation("Batches");
 
                     b.Navigation("PrescriptionItems");
+                });
+
+            modelBuilder.Entity("SPMD.Models.MedicineBatch", b =>
+                {
+                    b.Navigation("StorageAllocations");
                 });
 
             modelBuilder.Entity("SPMD.Models.Patient", b =>
@@ -1637,9 +2310,29 @@ namespace SPMD.Migrations
                     b.Navigation("Items");
                 });
 
+            modelBuilder.Entity("SPMD.Models.Rack", b =>
+                {
+                    b.Navigation("Shelves");
+                });
+
             modelBuilder.Entity("SPMD.Models.Role", b =>
                 {
                     b.Navigation("Users");
+                });
+
+            modelBuilder.Entity("SPMD.Models.Room", b =>
+                {
+                    b.Navigation("Racks");
+                });
+
+            modelBuilder.Entity("SPMD.Models.Shelf", b =>
+                {
+                    b.Navigation("Allocations");
+                });
+
+            modelBuilder.Entity("SPMD.Models.StorageLocation", b =>
+                {
+                    b.Navigation("Allocations");
                 });
 
             modelBuilder.Entity("SPMD.Models.User", b =>
@@ -1649,6 +2342,11 @@ namespace SPMD.Migrations
                     b.Navigation("PatientProfile");
 
                     b.Navigation("PharmacistProfile");
+                });
+
+            modelBuilder.Entity("SPMD.Models.Warehouse", b =>
+                {
+                    b.Navigation("Floors");
                 });
 #pragma warning restore 612, 618
         }

@@ -25,7 +25,7 @@ namespace SPMD.Pages.Pharmacist
 
         public List<Medicine> LowStockMedicines { get; set; } = new();
         public List<MedicineBatch> ExpiringBatches { get; set; } = new();
-        public List<DispensingRecord> RecentDispensing { get; set; } = new();
+        public List<Prescription> DispensingQueue { get; set; } = new();
 
         public async Task OnGetAsync()
         {
@@ -38,14 +38,14 @@ namespace SPMD.Pages.Pharmacist
                 .Take(5)
                 .ToListAsync();
 
-            RecentDispensing = await _context.DispensingRecords
-                .Include(dr => dr.Patient)
-                .Include(dr => dr.Pharmacist)
-                .Include(dr => dr.Doctor)
-                .Include(dr => dr.PrescriptionItem!)
-                    .ThenInclude(pi => pi.Medicine!)
-                .OrderByDescending(dr => dr.DispensedAt)
-                .Take(10)
+            DispensingQueue = await _context.Prescriptions
+                .Include(p => p.Patient)
+                .Include(p => p.Doctor)
+                .Include(p => p.Items)
+                    .ThenInclude(pi => pi.Medicine)
+                        .ThenInclude(m => m.Batches)
+                .Where(p => p.Status == PrescriptionStatus.Issued || p.Status == PrescriptionStatus.PartiallyDispensed)
+                .OrderByDescending(p => p.IssuedAt)
                 .ToListAsync();
         }
     }

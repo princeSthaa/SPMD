@@ -1,121 +1,273 @@
 @page "{poId:int}"
+@using SPMD.Models
 @model SPMD.Pages.Pharmacist.Procurement.ReceiveModel
 @{
-    ViewData["Title"] = "Goods Receipt (GRN)";
+    ViewData["Title"] = "Goods Receipt (GRN) Inward Intake";
 }
 
-<div class="container mt-4 mb-5">
+<div class="container-fluid px-lg-5 mt-4 mb-5">
     <div class="row align-items-center mb-4 animate__animated animate__fadeIn">
-        <div class="col-md-8">
+        <div class="col-md-7">
             <div class="d-flex align-items-center mb-2">
-                <div class="bg-success p-2 rounded-lg me-3">
-                    <span class="material-symbols-outlined text-white fs-3">inventory_2</span>
+                <div class="bg-primary text-white p-3 rounded-4 shadow-sm me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <span class="material-symbols-outlined fs-2">inventory</span>
                 </div>
                 <div>
-                    <h1 class="display-6 fw-bold text-success mb-0">Goods Receipt Note</h1>
-                    <p class="mb-0 text-secondary uppercase tracking-wider small fw-bold">PO-#@Model.PurchaseOrder?.PurchaseOrderId.ToString("D4")</p>
+                    <h1 class="h3 fw-bold text-dark mb-0">Goods Receipt (GRN) Intake</h1>
+                    <p class="text-secondary small mb-0">Stage 1: Verify shipment delivery, record accepted vs returned quantities, and stage batches at receiving dock.</p>
                 </div>
             </div>
         </div>
-        <div class="col-md-4 text-end">
-            <a asp-page="/Pharmacist/MasterData/Demand" class="btn btn-outline-secondary px-4 py-2 rounded-pill fw-bold">
-                <span class="material-symbols-outlined align-middle fs-5 me-1">arrow_back</span> Cancel
-            </a>
+        <div class="col-md-5 text-md-end">
+            <div class="d-inline-flex gap-2">
+                <a asp-page="/Pharmacist/StockFlow" class="btn btn-outline-info px-3 py-2 rounded-pill fw-medium shadow-sm text-dark">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1 text-primary">swap_vert</span> Stock Flow
+                </a>
+                <a asp-page="/Inventory/Allocate" class="btn btn-outline-primary px-3 py-2 rounded-pill fw-medium shadow-sm">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">shelves</span> Storage Put-Away
+                </a>
+            </div>
         </div>
     </div>
 
-    <div class="card shadow-sm border-0 rounded-xl bg-white animate__animated animate__fadeInUp">
-        <div class="card-header bg-surface-container-low border-bottom p-4">
-            <div class="row">
-                <div class="col-md-6">
-                    <span class="material-symbols-outlined text-muted fs-5 align-middle me-1">local_shipping</span>
-                    <strong class="text-muted uppercase small tracking-wider">Supplier:</strong>
-                    <h5 class="text-primary fw-bold mt-1">@Model.PurchaseOrder?.Supplier?.Name</h5>
-                    <div class="small text-secondary font-data-mono">PAN: @Model.PurchaseOrder?.Supplier?.TaxId</div>
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+            <span class="material-symbols-outlined text-danger fs-4 me-2">error</span>
+            <div>@TempData["ErrorMessage"]</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+        <!-- PO Information Card -->
+        <div class="card border-0 rounded-4 shadow-sm bg-white p-4 mb-4">
+            <div class="row align-items-center g-3">
+                <div class="col-md-3 border-end">
+                    <span class="small text-muted text-uppercase fw-bold">Purchase Order</span>
+                    <h5 class="text-primary fw-bold font-data-mono mb-0 mt-1">@Model.PurchaseOrder?.OrderNumber</h5>
+                    <span class="small text-muted">Ordered on @Model.PurchaseOrder?.OrderDate.ToString("MMM dd, yyyy")</span>
                 </div>
-                <div class="col-md-6 text-md-end mt-3 mt-md-0">
-                    <strong class="text-muted uppercase small tracking-wider">Order Date:</strong>
-                    <div class="fw-bold">@Model.PurchaseOrder?.OrderDate.ToString("MMM dd, yyyy")</div>
+                <div class="col-md-3 border-end">
+                    <span class="small text-muted text-uppercase fw-bold">Supplier / Vendor</span>
+                    <h5 class="text-dark fw-bold mb-0 mt-1">@Model.PurchaseOrder?.Supplier?.Name</h5>
+                    <span class="small text-muted">PAN: @(Model.PurchaseOrder?.Supplier?.TaxId ?? "N/A")</span>
+                </div>
+                <div class="col-md-3 border-end">
+                    <span class="small text-muted text-uppercase fw-bold">Destination Facility</span>
+                    <div class="mt-1 fw-bold text-dark"><span class="badge bg-light text-dark border">@Model.PurchaseOrder?.DestinationStore</span></div>
+                    <div class="small text-muted mt-1"><span class="badge bg-info-subtle text-info border">@Model.PurchaseOrder?.ShippingMethod</span></div>
+                </div>
+                <div class="col-md-3 text-md-end">
+                    <span class="small text-muted text-uppercase fw-bold d-block">Expected Grand Total</span>
+                    <h4 class="text-dark fw-bold font-data-mono mb-0 mt-1">Rs. @Model.PurchaseOrder?.GrandTotalAmount.ToString("N2")</h4>
                 </div>
             </div>
         </div>
-        <div class="card-body p-4 p-md-5">
-            <form method="post">
-                <div class="row mb-5">
-                    <div class="col-md-6">
-                        <label class="form-label small text-muted uppercase fw-bold">Supplier Invoice Number</label>
-                        <input type="text" asp-for="InvoiceNumber" class="form-control border-outline-variant font-data-mono" placeholder="e.g. INV-2026-X89" required />
-                        <div class="form-text">Enter the physical invoice ID provided by the supplier.</div>
+
+        <!-- Part A: Transport & Supply Chain Documentation -->
+        <div class="card border-0 rounded-4 shadow-sm bg-white p-4 mb-4">
+            <div class="d-flex align-items-center mb-3">
+                <span class="material-symbols-outlined text-primary me-2">receipt</span>
+                <h5 class="fw-bold mb-0 text-dark">Part A: Supplier Invoice Documentation</h5>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label small text-muted text-uppercase fw-bold">Supplier Invoice Number *</label>
+                    <input type="text" asp-for="InvoiceNumber" class="form-control rounded-3 font-data-mono" placeholder="e.g. INV-2026-9042" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small text-muted text-uppercase fw-bold">Supplier Invoice Date *</label>
+                    <input type="date" asp-for="InvoiceDate" class="form-control rounded-3" value="@DateTime.UtcNow.ToString("yyyy-MM-dd")" required />
+                </div>
+            </div>
+        </div>
+
+        <!-- Part C: Line-Item Verification & Damage Logging -->
+        <div class="card border-0 rounded-4 shadow-sm bg-white p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="d-flex align-items-center">
+                    <span class="material-symbols-outlined text-primary me-2">fact_check</span>
+                    <h5 class="fw-bold mb-0 text-dark">Part C: Physical Intake Verification & Defect Logging</h5>
+                </div>
+                <span class="badge bg-primary-subtle text-primary border px-3 py-2">@Model.ReceiveItems.Count Formulation(s)</span>
+            </div>
+
+            @for (int i = 0; i < Model.ReceiveItems.Count; i++)
+            {
+                <div class="item-intake-card border rounded-4 p-4 mb-4 bg-light">
+                    <input type="hidden" asp-for="ReceiveItems[i].PurchaseOrderItemId" />
+                    <input type="hidden" asp-for="ReceiveItems[i].MedicineId" />
+                    <input type="hidden" asp-for="ReceiveItems[i].MedicineName" />
+                    <input type="hidden" asp-for="ReceiveItems[i].MedicineCode" />
+                    <input type="hidden" asp-for="ReceiveItems[i].DosageForm" />
+                    <input type="hidden" asp-for="ReceiveItems[i].PackSize" />
+                    <input type="hidden" asp-for="ReceiveItems[i].RequestedQuantity" />
+                    <input type="hidden" asp-for="ReceiveItems[i].UnitPrice" />
+
+                    <!-- Item Header -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-3 border-bottom">
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-primary text-white font-data-mono me-2 px-2 py-1 fs-6">@Model.ReceiveItems[i].MedicineCode</span>
+                            <div>
+                                <h5 class="fw-bold text-dark mb-0">@Model.ReceiveItems[i].MedicineName</h5>
+                                <span class="small text-muted font-data-mono">Form: @Model.ReceiveItems[i].DosageForm &bull; Packaging: @Model.ReceiveItems[i].PackSize</span>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-secondary text-white px-3 py-2 fs-6">Ordered: @Model.ReceiveItems[i].RequestedQuantity Units</span>
+                        </div>
                     </div>
-                </div>
 
-                <h5 class="text-primary fw-bold mb-4 border-bottom pb-2 d-flex align-items-center">
-                    <span class="material-symbols-outlined me-2">list_alt</span> Inventory Verification List
-                </h5>
+                    <!-- Acceptance vs Return Quantities & Pricing -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label small text-success fw-bold text-uppercase d-flex align-items-center">
+                                <span class="material-symbols-outlined fs-6 me-1">check_circle</span> Accepted Qty (To Stock)
+                            </label>
+                            <input type="number" asp-for="ReceiveItems[i].AcceptedQuantity" id="accepted_@i" class="form-control form-control-lg rounded-3 font-data-mono fw-bold border-success accepted-input" min="0" max="@Model.ReceiveItems[i].RequestedQuantity" data-index="@i" data-requested="@Model.ReceiveItems[i].RequestedQuantity" />
+                        </div>
 
-                <div class="table-responsive mb-4">
-                    <table class="table table-bordered align-middle">
-                        <thead class="bg-light small uppercase text-muted">
-                            <tr>
-                                <th style="width: 25%">Medicine</th>
-                                <th style="width: 15%">Requested Qty</th>
-                                <th style="width: 15%">Received Qty</th>
-                                <th style="width: 20%">Manufacturer Batch #</th>
-                                <th style="width: 25%">Expiry Date</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @for (int i = 0; i < Model.ReceiveItems.Count; i++)
-                            {
-                                <tr>
-                                    <td class="fw-bold">
-                                        @Model.ReceiveItems[i].MedicineName
-                                        <input type="hidden" asp-for="ReceiveItems[i].MedicineId" />
-                                        <input type="hidden" asp-for="ReceiveItems[i].PurchaseOrderItemId" />
-                                        <input type="hidden" asp-for="ReceiveItems[i].UnitPrice" />
-                                    </td>
-                                    <td class="font-data-mono text-center bg-surface-container-low">
-                                        @Model.ReceiveItems[i].RequestedQuantity
-                                        <input type="hidden" asp-for="ReceiveItems[i].RequestedQuantity" />
-                                    </td>
-                                    <td>
-                                        <input type="number" asp-for="ReceiveItems[i].ReceivedQuantity" class="form-control text-center font-data-mono fw-bold text-primary" required min="0" />
-                                    </td>
-                                    <td>
-                                        <input type="text" asp-for="ReceiveItems[i].ManufacturerBatchNumber" class="form-control font-data-mono" placeholder="BATCH..." required />
-                                    </td>
-                                    <td>
-                                        <input type="date" asp-for="ReceiveItems[i].ExpiryDate" class="form-control" required />
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                        <div class="col-md-3">
+                            <label class="form-label small text-danger fw-bold text-uppercase d-flex align-items-center">
+                                <span class="material-symbols-outlined fs-6 me-1">cancel</span> Returned / Defect Qty
+                            </label>
+                            <input type="number" asp-for="ReceiveItems[i].ReturnedQuantity" id="returned_@i" class="form-control form-control-lg rounded-3 font-data-mono fw-bold border-danger text-danger returned-input" min="0" max="@Model.ReceiveItems[i].RequestedQuantity" data-index="@i" data-requested="@Model.ReceiveItems[i].RequestedQuantity" />
+                        </div>
 
-                <div class="alert bg-warning-container border-warning text-warning-dark small d-flex align-items-center rounded-lg mb-5">
-                    <span class="material-symbols-outlined me-3 fs-3">warning</span>
-                    <div>
-                        <strong>Notice:</strong> Partial fulfillment is allowed. If the Received Quantity is less than the Requested Quantity, only the received amount will be added to the inventory. An internal System Batch Number will be automatically generated upon confirmation.
+                        <div class="col-md-3">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Landed Cost (Rs.)</label>
+                            <input type="number" step="0.01" asp-for="ReceiveItems[i].UnitPrice" class="form-control rounded-3 font-data-mono" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Dispensing Selling Price (Rs.)</label>
+                            <input type="number" step="0.01" asp-for="ReceiveItems[i].SellingPrice" class="form-control rounded-3 font-data-mono fw-bold text-primary" />
+                        </div>
                     </div>
-                </div>
 
-                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                    <button type="submit" class="btn btn-success px-5 py-3 rounded-pill fw-bold shadow-sm d-flex align-items-center">
-                        <span class="material-symbols-outlined me-2">verified</span> Confirm Goods Receipt & Auto-Generate Batches
+                    <!-- Batch Lot Details -->
+                    <div class="row g-3 mb-3 p-3 bg-white rounded-3 border">
+                        <div class="col-md-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small text-muted text-uppercase fw-bold mb-0">Manufacturer Lot / Batch #</label>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.65rem;">Auto-Generated Unique</span>
+                            </div>
+                            <input type="text" asp-for="ReceiveItems[i].ManufacturerBatchNumber" class="form-control rounded-3 font-data-mono fw-bold bg-light" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted text-uppercase fw-bold">Manufacturing Date</label>
+                            <input type="date" asp-for="ReceiveItems[i].ManufacturingDate" class="form-control rounded-3" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted text-uppercase fw-bold text-danger">Expiration Date *</label>
+                            <input type="date" asp-for="ReceiveItems[i].ExpiryDate" class="form-control rounded-3 border-danger font-data-mono fw-bold" required />
+                        </div>
+                    </div>
+
+                    <!-- Return & Defect Log Drawer (Revealed when ReturnedQuantity > 0) -->
+                    <div id="returnDrawer_@i" class="p-3 bg-danger-subtle rounded-3 border border-danger @(Model.ReceiveItems[i].ReturnedQuantity > 0 ? "" : "d-none")">
+                        <div class="d-flex align-items-center mb-2 text-danger">
+                            <span class="material-symbols-outlined fs-5 me-1">assignment_return</span>
+                            <strong class="text-uppercase small">Return / Rejection Notice (<span id="returnCountBadge_@i">@Model.ReceiveItems[i].ReturnedQuantity</span> Units Returned)</strong>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted fw-bold">Primary Return Reason</label>
+                                <select asp-for="ReceiveItems[i].ReturnReason" class="form-select rounded-3">
+                                    <option value="DamagedInTransit">Damaged in Transit / Broken Packaging</option>
+                                    <option value="ExpiredOrNearExpiry">Expired or Near-Expiry Stock on Arrival</option>
+                                    <option value="QualityDefect">Quality Defect / Broken Vials / Leakage</option>
+                                    <option value="IncorrectSKU">Incorrect Formulation / Wrong SKU</option>
+                                    <option value="PackagingTampered">Packaging Tampered / Broken Seal</option>
+                                    <option value="ShortShipment">Short Shipment (Missing Units)</option>
+                                    <option value="Other">Other Supply Discrepancy</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8">
+                                <label class="form-label small text-muted fw-bold text-danger">Return Remarks / Mandatory Explanation *</label>
+                                <textarea asp-for="ReceiveItems[i].ReturnRemarks" class="form-control rounded-3" rows="1" placeholder="Describe the physical condition or defect for supplier credit note..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            }
+        </div>
+
+        <!-- Part D: Pharmacist Verification & Submit -->
+        <div class="card border-0 rounded-4 shadow-sm bg-white p-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h5 class="fw-bold text-dark mb-1">Stage 1: Verify Goods Receipt & Stage at Dock</h5>
+                    <p class="small text-muted mb-0">Accepted units will be assigned system batch IDs and unique lot numbers, placed in the <strong>Received (Staging)</strong> state at the dock. In Stage 2, you will allocate them to storage shelves.</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow-md">
+                        <span class="material-symbols-outlined align-middle me-2">verified</span> Confirm Goods Receipt (GRN)
                     </button>
                 </div>
-            </form>
+            </div>
         </div>
-    </div>
+    </form>
 </div>
 
 <style>
-    .rounded-xl { border-radius: 1rem !important; }
-    .uppercase { text-transform: uppercase; }
-    .tracking-wider { letter-spacing: 0.05em; }
-    .font-data-mono { font-family: var(--font-family-mono); }
-    .bg-warning-container { background-color: #fffbeb; color: #92400e; }
-    .border-warning { border: 1px solid #fde68a; }
-    .text-warning-dark { color: #854d0e; }
+    .font-data-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 </style>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.accepted-input').forEach(inp => {
+                inp.addEventListener('input', function () {
+                    const idx = this.getAttribute('data-index');
+                    const req = parseInt(this.getAttribute('data-requested'));
+                    let acc = parseInt(this.value) || 0;
+                    if (acc < 0) acc = 0;
+                    if (acc > req) acc = req;
+                    this.value = acc;
+
+                    const ret = req - acc;
+                    const retInput = document.getElementById('returned_' + idx);
+                    if (retInput) retInput.value = ret;
+
+                    handleReturnDrawer(idx, ret);
+                });
+            });
+
+            document.querySelectorAll('.returned-input').forEach(inp => {
+                inp.addEventListener('input', function () {
+                    const idx = this.getAttribute('data-index');
+                    const req = parseInt(this.getAttribute('data-requested'));
+                    let ret = parseInt(this.value) || 0;
+                    if (ret < 0) ret = 0;
+                    if (ret > req) ret = req;
+                    this.value = ret;
+
+                    const acc = req - ret;
+                    const accInput = document.getElementById('accepted_' + idx);
+                    if (accInput) accInput.value = acc;
+
+                    handleReturnDrawer(idx, ret);
+                });
+            });
+
+            function handleReturnDrawer(idx, returnQty) {
+                const drawer = document.getElementById('returnDrawer_' + idx);
+                const badge = document.getElementById('returnCountBadge_' + idx);
+                if (drawer) {
+                    if (returnQty > 0) {
+                        drawer.classList.remove('d-none');
+                        if (badge) badge.textContent = returnQty;
+                    } else {
+                        drawer.classList.add('d-none');
+                    }
+                }
+            }
+        });
+    </script>
+}

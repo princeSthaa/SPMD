@@ -1,7 +1,14 @@
 @page
+@using SPMD.Models
 @model SPMD.Pages.Pharmacist.MasterData.IndexModel
 @{
-    ViewData["Title"] = "Master Data Management";
+    ViewData["Title"] = "Master Data Configuration";
+    var medMasterCount = Model.Brands.Count + Model.GenericNames.Count + Model.Categories.Count + Model.Manufacturers.Count;
+    var shippingCount = Model.ProcurementOptions.Count(o => o.OptionType == ProcurementOptionType.ShippingMethod);
+    var tempCount = Model.ProcurementOptions.Count(o => o.OptionType == ProcurementOptionType.StorageTemperatureClass);
+    var freightCount = Model.ProcurementOptions.Count(o => o.OptionType == ProcurementOptionType.FreightTerm);
+    var paymentTermsCount = Model.ProcurementOptions.Count(o => o.OptionType == ProcurementOptionType.PaymentTerm);
+    var paymentMethodsCount = Model.ProcurementOptions.Count(o => o.OptionType == ProcurementOptionType.PaymentMethod);
 }
 
 <div class="container-fluid px-lg-5 mt-4 mb-5">
@@ -14,7 +21,7 @@
                 </div>
                 <div>
                     <h1 class="h3 fw-bold text-dark mb-0">Master Data Configuration</h1>
-                    <p class="text-secondary small mb-0">Unified clinical catalog management: Define medications, formulations, brands, generics, categories, and suppliers.</p>
+                    <p class="text-secondary small mb-0">Unified clinical & logistics catalog management: Medications, Medicine Master Entities, Procurement Terms, and Suppliers.</p>
                 </div>
             </div>
         </div>
@@ -48,12 +55,12 @@
 
     <!-- Quick Stats Cards -->
     <div class="row g-3 mb-4">
-        <div class="col-lg col-md-4 col-sm-6">
+        <div class="col-lg-3 col-sm-6">
             <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-primary">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="text-muted small text-uppercase fw-semibold">Defined Medicines</span>
-                        <h3 class="fw-bold text-dark mb-0 mt-1">@Model.Medicines.Count</h3>
+                        <span class="text-muted small text-uppercase fw-semibold">1. Medicines Catalog</span>
+                        <h3 class="fw-bold text-dark mb-0 mt-1" id="statMedicines">@Model.Medicines.Count</h3>
                     </div>
                     <div class="bg-primary-subtle text-primary p-2 rounded-3">
                         <span class="material-symbols-outlined fs-3">medication</span>
@@ -61,51 +68,38 @@
                 </div>
             </div>
         </div>
-        <div class="col-lg col-md-4 col-sm-6">
+        <div class="col-lg-3 col-sm-6">
             <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-info">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="text-muted small text-uppercase fw-semibold">Active Brands</span>
-                        <h3 class="fw-bold text-dark mb-0 mt-1">@Model.Brands.Count</h3>
+                        <span class="text-muted small text-uppercase fw-semibold">2. Medicine Master</span>
+                        <h3 class="fw-bold text-dark mb-0 mt-1" id="statMedMaster">@medMasterCount</h3>
                     </div>
                     <div class="bg-info-subtle text-info p-2 rounded-3">
-                        <span class="material-symbols-outlined fs-3">verified</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg col-md-4 col-sm-6">
-            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-success">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small text-uppercase fw-semibold">Generic Compounds</span>
-                        <h3 class="fw-bold text-dark mb-0 mt-1">@Model.GenericNames.Count</h3>
-                    </div>
-                    <div class="bg-success-subtle text-success p-2 rounded-3">
                         <span class="material-symbols-outlined fs-3">science</span>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-lg col-md-4 col-sm-6">
-            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-secondary">
+        <div class="col-lg-3 col-sm-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-success">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="text-muted small text-uppercase fw-semibold">Manufacturers</span>
-                        <h3 class="fw-bold text-dark mb-0 mt-1">@Model.Manufacturers.Count</h3>
+                        <span class="text-muted small text-uppercase fw-semibold">3. Logistics Terms</span>
+                        <h3 class="fw-bold text-dark mb-0 mt-1" id="statLogistics">@Model.ProcurementOptions.Count</h3>
                     </div>
-                    <div class="bg-secondary-subtle text-secondary p-2 rounded-3">
-                        <span class="material-symbols-outlined fs-3">factory</span>
+                    <div class="bg-success-subtle text-success p-2 rounded-3">
+                        <span class="material-symbols-outlined fs-3">tune</span>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-lg col-md-4 col-sm-6">
+        <div class="col-lg-3 col-sm-6">
             <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-warning">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <span class="text-muted small text-uppercase fw-semibold">Suppliers</span>
-                        <h3 class="fw-bold text-dark mb-0 mt-1">@Model.Suppliers.Count</h3>
+                        <span class="text-muted small text-uppercase fw-semibold">4. Suppliers & Vendors</span>
+                        <h3 class="fw-bold text-dark mb-0 mt-1" id="statSuppliers">@Model.Suppliers.Count</h3>
                     </div>
                     <div class="bg-warning-subtle text-warning p-2 rounded-3">
                         <span class="material-symbols-outlined fs-3">local_shipping</span>
@@ -121,32 +115,22 @@
             <ul class="nav nav-tabs nav-fill border-0" id="masterDataTabs" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link py-3 border-0 fw-bold uppercase tracking-wider text-muted @(Model.ActiveTab == "medicines" ? "active" : "")" id="medicines-tab" data-bs-toggle="tab" data-bs-target="#medicines" type="button" role="tab">
-                        <span class="material-symbols-outlined align-middle me-2">medication</span>Medicines Catalog
+                        <span class="material-symbols-outlined align-middle me-2">medication</span>1. Medicines Catalog (<span id="tabCount-medicines">@Model.Medicines.Count</span>)
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link py-3 border-0 fw-bold uppercase tracking-wider text-muted @(Model.ActiveTab == "brands" ? "active" : "")" id="brands-tab" data-bs-toggle="tab" data-bs-target="#brands" type="button" role="tab">
-                        <span class="material-symbols-outlined align-middle me-2">verified</span>Brands (@Model.Brands.Count)
+                    <button class="nav-link py-3 border-0 fw-bold uppercase tracking-wider text-muted @(Model.ActiveTab == "medMaster" || Model.ActiveTab == "brands" || Model.ActiveTab == "generics" || Model.ActiveTab == "categories" || Model.ActiveTab == "manufacturers" ? "active" : "")" id="medMaster-tab" data-bs-toggle="tab" data-bs-target="#medMaster" type="button" role="tab">
+                        <span class="material-symbols-outlined align-middle me-2">science</span>2. Medicine Master Data (<span id="tabCount-medMaster">@medMasterCount</span>)
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link py-3 border-0 fw-bold uppercase tracking-wider text-muted @(Model.ActiveTab == "generics" ? "active" : "")" id="generics-tab" data-bs-toggle="tab" data-bs-target="#generics" type="button" role="tab">
-                        <span class="material-symbols-outlined align-middle me-2">science</span>Generic Names (@Model.GenericNames.Count)
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link py-3 border-0 fw-bold uppercase tracking-wider text-muted @(Model.ActiveTab == "categories" ? "active" : "")" id="categories-tab" data-bs-toggle="tab" data-bs-target="#categories" type="button" role="tab">
-                        <span class="material-symbols-outlined align-middle me-2">category</span>Categories (@Model.Categories.Count)
-                    </button>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link py-3 border-0 fw-bold uppercase tracking-wider text-muted @(Model.ActiveTab == "manufacturers" ? "active" : "")" id="manufacturers-tab" data-bs-toggle="tab" data-bs-target="#manufacturers" type="button" role="tab">
-                        <span class="material-symbols-outlined align-middle me-2">factory</span>Manufacturers / Labs (@Model.Manufacturers.Count)
+                    <button class="nav-link py-3 border-0 fw-bold uppercase tracking-wider text-muted @(Model.ActiveTab == "logistics" || Model.ActiveTab == "terms" ? "active" : "")" id="logistics-tab" data-bs-toggle="tab" data-bs-target="#logistics" type="button" role="tab">
+                        <span class="material-symbols-outlined align-middle me-2">tune</span>3. Logistics Master Data (<span id="tabCount-logistics">@Model.ProcurementOptions.Count</span>)
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link py-3 border-0 fw-bold uppercase tracking-wider text-muted @(Model.ActiveTab == "suppliers" ? "active" : "")" id="suppliers-tab" data-bs-toggle="tab" data-bs-target="#suppliers" type="button" role="tab">
-                        <span class="material-symbols-outlined align-middle me-2">local_shipping</span>Suppliers (@Model.Suppliers.Count)
+                        <span class="material-symbols-outlined align-middle me-2">local_shipping</span>4. Suppliers & Vendors (<span id="tabCount-suppliers">@Model.Suppliers.Count</span>)
                     </button>
                 </li>
             </ul>
@@ -154,16 +138,18 @@
         <div class="card-body p-4 p-lg-5">
             <div class="tab-content" id="masterDataTabsContent">
                 
-                <!-- 1. MEDICINES / FORMULATIONS TAB -->
+                <!-- ======================================================= -->
+                <!-- 1. MEDICINES / FORMULATIONS CATALOG TAB                -->
+                <!-- ======================================================= -->
                 <div class="tab-pane fade @(Model.ActiveTab == "medicines" ? "show active" : "")" id="medicines" role="tabpanel">
                     <div class="row g-4">
-                        <!-- Form to define a new medicine -->
+                        <!-- Left Form: Define Medication Formulation -->
                         <div class="col-xl-5 col-lg-6 border-end pe-lg-4">
                             <div class="d-flex align-items-center mb-3">
                                 <span class="material-symbols-outlined text-primary fs-4 me-2">add_circle</span>
                                 <h5 class="text-dark fw-bold mb-0">Define Medication Formulation</h5>
                             </div>
-                            <p class="text-muted small mb-4">Compose a standardized formulation by selecting its Brand, Generic Compound, Therapeutic Category, and default Supplier.</p>
+                            <p class="text-muted small mb-4">Compose a standardized formulation by selecting its Brand, Generic Compound, Therapeutic Category, and specifications.</p>
 
                             <form method="post" asp-page-handler="AddMedicine" id="medicineForm">
                                 
@@ -185,7 +171,7 @@
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="form-label small fw-semibold text-dark mb-1">Generic Compound <span class="text-danger">*</span></label>
-                                            <select asp-for="NewMedicine.GenericNameId" class="form-select form-select-sm rounded-3" id="medGenericSelect">
+                                            <select asp-for="NewMedicine.GenericNameId" class="form-select form-select-sm rounded-3" id="medGenericSelect" required>
                                                 <option value="">-- Select Generic --</option>
                                                 @foreach (var g in Model.GenericNames)
                                                 {
@@ -195,7 +181,7 @@
                                         </div>
                                         <div class="col-sm-6">
                                             <label class="form-label small fw-semibold text-dark mb-1">Category <span class="text-danger">*</span></label>
-                                            <select asp-for="NewMedicine.CategoryId" class="form-select form-select-sm rounded-3">
+                                            <select asp-for="NewMedicine.CategoryId" class="form-select form-select-sm rounded-3" id="medCategorySelect" required>
                                                 <option value="">-- Select Category --</option>
                                                 @foreach (var c in Model.Categories)
                                                 {
@@ -204,244 +190,205 @@
                                             </select>
                                         </div>
                                         <div class="col-sm-6">
-                                            <label class="form-label small fw-semibold text-dark mb-1">Primary Supplier</label>
-                                            <select asp-for="NewMedicine.SupplierId" class="form-select form-select-sm rounded-3">
-                                                <option value="">-- Select Supplier --</option>
-                                                @foreach (var s in Model.Suppliers)
-                                                {
-                                                    <option value="@s.SupplierId">@s.Name</option>
-                                                }
-                                            </select>
-                                        </div>
-                                        <div class="col-sm-12">
-                                            <label class="form-label small fw-semibold text-dark mb-1">Manufacturer / Clinical Lab</label>
-                                            <select asp-for="NewMedicine.ManufacturerId" class="form-select form-select-sm rounded-3">
-                                                <option value="">-- Optional: Select Manufacturer / Lab --</option>
+                                            <label class="form-label small fw-semibold text-dark mb-1">Manufacturer</label>
+                                            <select asp-for="NewMedicine.ManufacturerId" class="form-select form-select-sm rounded-3" id="medManufacturerSelect">
+                                                <option value="">-- Select Manufacturer --</option>
                                                 @foreach (var m in Model.Manufacturers)
                                                 {
-                                                    <option value="@m.ManufacturerId">@m.Name (@(m.Address ?? "Global"))</option>
+                                                    <option value="@m.ManufacturerId">@m.Name</option>
                                                 }
                                             </select>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Step 2: Clinical Details -->
-                                <div class="bg-light p-3 rounded-4 mb-4 border">
-                                    <div class="fw-bold text-uppercase small text-secondary mb-2 d-flex align-items-center">
-                                        <span class="material-symbols-outlined fs-6 me-1">tune</span> Clinical Specifications & Safety
+                                <!-- Step 2: Formulation Details -->
+                                <div class="bg-light p-3 rounded-4 mb-3 border">
+                                    <div class="fw-bold text-uppercase small text-secondary mb-2 d-flex align-items-center justify-content-between">
+                                        <span><span class="material-symbols-outlined fs-6 me-1 align-middle">biotech</span> Formulation Identity</span>
+                                        <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 text-primary small" id="btnAutoCompose">
+                                            Auto-Compose Name
+                                        </button>
                                     </div>
                                     <div class="mb-2">
-                                        <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <label class="form-label small fw-semibold text-dark mb-0">Medication SKU Name <span class="text-danger">*</span></label>
-                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small text-primary" id="btnAutoCompose" title="Auto compose from Brand + Generic + Strength">
-                                                <span class="material-symbols-outlined align-middle fs-6">auto_awesome</span> Auto-generate
-                                            </button>
-                                        </div>
+                                        <label class="form-label small fw-semibold text-dark mb-1">Standard Formulation Name <span class="text-danger">*</span></label>
                                         <input type="text" asp-for="NewMedicine.MedicineName" class="form-control form-control-sm rounded-3" id="medNameInput" placeholder="e.g. Paracetamol 500mg Tablet" required />
                                     </div>
-                                    <div class="row g-2">
-                                        <div class="col-sm-4">
-                                            <label class="form-label small fw-semibold text-dark mb-1">Strength</label>
-                                            <input type="text" asp-for="NewMedicine.Strength" class="form-control form-control-sm rounded-3" id="medStrengthInput" placeholder="e.g. 500mg" />
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-sm-6">
+                                            <label class="form-label small fw-semibold text-dark mb-1">Strength / Concentration</label>
+                                            <input type="text" asp-for="NewMedicine.Strength" class="form-control form-control-sm rounded-3" id="medStrengthInput" placeholder="e.g. 500mg, 10mg/ml" />
                                         </div>
-                                        <div class="col-sm-4">
-                                            <label class="form-label small fw-semibold text-dark mb-1">Dosage Form</label>
-                                            <select asp-for="NewMedicine.DosageForm" class="form-select form-select-sm rounded-3" id="medDosageFormSelect">
+                                        <div class="col-sm-6">
+                                            <label class="form-label small fw-semibold text-dark mb-1">Dosage Form <span class="text-danger">*</span></label>
+                                            <select asp-for="NewMedicine.DosageForm" class="form-select form-select-sm rounded-3" id="medDosageFormSelect" required>
                                                 <option value="Tablet">Tablet</option>
                                                 <option value="Capsule">Capsule</option>
                                                 <option value="Syrup">Syrup</option>
-                                                <option value="Suspension">Suspension</option>
                                                 <option value="Injection">Injection</option>
                                                 <option value="Ointment">Ointment</option>
-                                                <option value="Cream">Cream</option>
                                                 <option value="Drops">Drops</option>
                                                 <option value="Inhaler">Inhaler</option>
-                                                <option value="Solution">Solution</option>
+                                                <option value="Suppository">Suppository</option>
+                                                <option value="Suspension">Suspension</option>
+                                                <option value="IV Infusion">IV Infusion</option>
                                             </select>
-                                        </div>
-                                        <div class="col-sm-4">
-                                            <label class="form-label small fw-semibold text-dark mb-1">Route</label>
-                                            <select asp-for="NewMedicine.RouteOfAdministration" class="form-select form-select-sm rounded-3">
-                                                <option value="Oral">Oral</option>
-                                                <option value="Intravenous (IV)">Intravenous (IV)</option>
-                                                <option value="Intramuscular (IM)">Intramuscular (IM)</option>
-                                                <option value="Topical">Topical</option>
-                                                <option value="Inhalation">Inhalation</option>
-                                                <option value="Sublingual">Sublingual</option>
-                                                <option value="Ophthalmic">Ophthalmic</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <label class="form-label small fw-semibold text-dark mb-1">Pack Size</label>
-                                            <input type="text" asp-for="NewMedicine.PackSize" class="form-control form-control-sm rounded-3" placeholder="e.g. Strip of 10, Box of 100" />
-                                        </div>
-                                        <div class="col-sm-6">
-                                            <label class="form-label small fw-semibold text-dark mb-1">Storage Conditions</label>
-                                            <input type="text" asp-for="NewMedicine.StorageConditions" class="form-control form-control-sm rounded-3" placeholder="e.g. Room Temp (15-25°C)" />
                                         </div>
                                     </div>
+                                </div>
 
-                                    <div class="mt-3 pt-2 border-top d-flex gap-4">
+                                <!-- Step 3: Regulatory & Safety Flags -->
+                                <div class="bg-light p-3 rounded-4 mb-4 border">
+                                    <div class="fw-bold text-uppercase small text-secondary mb-2 d-flex align-items-center">
+                                        <span class="material-symbols-outlined fs-6 me-1">policy</span> Regulatory & Safety Flags
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-3">
                                         <div class="form-check form-switch">
-                                            <input class="form-check-input" type="checkbox" asp-for="NewMedicine.IsPrescriptionRequired" id="rxRequiredCheck">
-                                            <label class="form-check-label small fw-semibold text-dark" for="rxRequiredCheck">Rx Required</label>
+                                            <input class="form-check-input" type="checkbox" asp-for="NewMedicine.IsPrescriptionRequired" id="isRxSwitch" checked />
+                                            <label class="form-check-label small fw-semibold text-dark" for="isRxSwitch">Prescription Required (Rx)</label>
                                         </div>
                                         <div class="form-check form-switch">
-                                            <input class="form-check-input" type="checkbox" asp-for="NewMedicine.IsControlled" id="controlledCheck">
-                                            <label class="form-check-label small fw-semibold text-dark" for="controlledCheck">Controlled Drug</label>
+                                            <input class="form-check-input" type="checkbox" asp-for="NewMedicine.IsControlled" id="isCtrlSwitch" />
+                                            <label class="form-check-label small fw-semibold text-dark" for="isCtrlSwitch">Controlled Substance</label>
                                         </div>
                                     </div>
                                 </div>
 
                                 <button type="submit" class="btn btn-primary w-100 py-2 rounded-pill fw-bold shadow-sm d-flex align-items-center justify-content-center">
-                                    <span class="material-symbols-outlined fs-5 me-1">save</span> Save Medication Formulation
+                                    <span class="material-symbols-outlined fs-5 me-2">save</span> Save Clinical Formulation
                                 </button>
                             </form>
                         </div>
 
-                        <!-- Right: Defined Medicines Catalog Table -->
+                        <!-- Right List: Medications Table -->
                         <div class="col-xl-7 col-lg-6 ps-lg-4">
-                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                                 <div>
-                                    <h5 class="text-dark fw-bold mb-0">Configured Medicines Catalog</h5>
+                                    <h5 class="text-dark fw-bold mb-0">Clinical Formulations Catalog</h5>
                                     <span class="text-muted small" id="medicineCountLabel">Showing @Model.Medicines.Count of @Model.Medicines.Count clinical formulations</span>
                                 </div>
                             </div>
 
-                            <!-- Filter Toolbar right beside search bar -->
-                            <div class="card border-0 bg-light p-2 rounded-4 mb-3">
-                                <div class="row g-2 align-items-center">
-                                    <div class="col-md-4 col-sm-12">
+                            <!-- Live Multi-Criteria Search & Filter Toolbar -->
+                            <div class="card border-0 bg-light rounded-4 p-3 mb-3">
+                                <div class="row g-2">
+                                    <div class="col-md-5">
                                         <div class="input-group input-group-sm">
-                                            <span class="input-group-text bg-white border-end-0"><span class="material-symbols-outlined fs-6 text-muted">search</span></span>
-                                            <input type="text" id="medicineFilterInput" class="form-control border-start-0 ps-0" placeholder="Search formulations..." />
+                                            <span class="input-group-text bg-white border-end-0 rounded-start-pill"><span class="material-symbols-outlined fs-6 text-muted">search</span></span>
+                                            <input type="text" id="medicineFilterInput" class="form-control border-start-0 rounded-end-pill shadow-none" placeholder="Search by name, brand, generic, or category..." />
                                         </div>
                                     </div>
-                                    <div class="col-md-2 col-sm-4">
-                                        <select id="filterSafety" class="form-select form-select-sm rounded-3">
-                                            <option value="">All Safety</option>
-                                            <option value="rx">Rx Only</option>
-                                            <option value="ctrl">Controlled</option>
-                                            <option value="otc">OTC</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3 col-sm-4">
-                                        <select id="filterManufacturer" class="form-select form-select-sm rounded-3">
-                                            <option value="">All Manufacturers</option>
-                                            @foreach (var m in Model.Manufacturers)
-                                            {
-                                                <option value="@m.ManufacturerId">@m.Name</option>
-                                            }
-                                        </select>
-                                    </div>
-                                    <div class="col-md-3 col-sm-4">
-                                        <select id="filterStock" class="form-select form-select-sm rounded-3">
-                                            <option value="">All Stock Levels</option>
-                                            <option value="zero">Out of Stock (0)</option>
-                                            <option value="low">Low Stock (≤ 10)</option>
-                                            <option value="available">In Stock (> 0)</option>
-                                            <option value="surplus">Surplus (> 50)</option>
-                                        </select>
+                                    <div class="col-md-7">
+                                        <div class="d-flex gap-2">
+                                            <select id="filterSafety" class="form-select form-select-sm rounded-pill shadow-none">
+                                                <option value="">All Regulatory</option>
+                                                <option value="rx">Rx Only</option>
+                                                <option value="otc">OTC Only</option>
+                                                <option value="ctrl">Controlled</option>
+                                            </select>
+                                            <select id="filterManufacturer" class="form-select form-select-sm rounded-pill shadow-none">
+                                                <option value="">All Manufacturers</option>
+                                                @foreach(var m in Model.Manufacturers)
+                                                {
+                                                    <option value="@m.Name.ToLower()">@m.Name</option>
+                                                }
+                                            </select>
+                                            <select id="filterStock" class="form-select form-select-sm rounded-pill shadow-none">
+                                                <option value="">All Stock</option>
+                                                <option value="zero">Out of Stock (0)</option>
+                                                <option value="low">Low Stock (&le;10)</option>
+                                                <option value="available">In Stock (&gt;0)</option>
+                                                <option value="surplus">Surplus (&gt;50)</option>
+                                            </select>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="table-responsive rounded-4 border overflow-hidden" style="max-height: 650px;">
+                            <div class="table-responsive rounded-4 border overflow-hidden">
                                 <table class="table table-hover align-middle mb-0" id="medicinesTable">
-                                    <thead class="bg-light small uppercase text-muted sticky-top">
+                                    <thead class="bg-light small uppercase text-muted">
                                         <tr>
-                                            <th>Formulation & Strength</th>
-                                            <th>Brand / Generic</th>
+                                            <th>Medication Details</th>
+                                            <th>Brand & Generic</th>
                                             <th>Category</th>
                                             <th>Manufacturer</th>
-                                            <th class="text-center">Stock Left</th>
+                                            <th class="text-center">Inventory Stock</th>
                                             <th class="text-center">Safety</th>
                                         </tr>
                                     </thead>
                                     <tbody class="small">
-                                        @if (Model.Medicines.Any())
+                                        @foreach (var m in Model.Medicines)
                                         {
-                                            @foreach (var med in Model.Medicines)
-                                            {
-                                                int totalStock = med.Batches?.Sum(b => b.QuantityAvailable) ?? 0;
-                                                string safetyVal = med.IsControlled ? "ctrl" : (med.IsPrescriptionRequired ? "rx" : "otc");
-                                                string mfgId = med.ManufacturerId?.ToString() ?? "";
-
-                                                <tr class="medicine-row"
-                                                    data-name="@med.MedicineName.ToLower()"
-                                                    data-brand="@(med.Brand?.Name.ToLower() ?? "")"
-                                                    data-generic="@(med.GenericName?.Name.ToLower() ?? "")"
-                                                    data-category="@(med.Category?.Name.ToLower() ?? "")"
-                                                    data-safety="@safetyVal"
-                                                    data-manufacturer="@mfgId"
-                                                    data-stock="@totalStock">
-                                                    <td>
-                                                        <div class="fw-bold text-dark">@med.MedicineName</div>
-                                                        <div class="text-muted small">
-                                                            <span class="badge bg-light text-dark border">@med.DosageForm</span>
-                                                            @if (!string.IsNullOrEmpty(med.Strength))
-                                                            {
-                                                                <span class="badge bg-secondary-subtle text-secondary">@med.Strength</span>
-                                                            }
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <div class="fw-semibold text-primary">@(med.Brand?.Name ?? "Generic")</div>
-                                                        <div class="text-muted small">@(med.GenericName?.Name ?? "-")</div>
-                                                    </td>
-                                                    <td>
-                                                        <span class="badge bg-info-subtle text-dark border border-info-subtle">@(med.Category?.Name ?? "Uncategorized")</span>
-                                                    </td>
-                                                    <td>
-                                                        <span class="text-truncate d-inline-block" style="max-width: 140px;" title="@(med.Manufacturer?.Name ?? "N/A")">
-                                                            @(med.Manufacturer?.Name ?? "-")
-                                                        </span>
-                                                    </td>
-                                                    <td class="text-center">
-                                                        @if (totalStock <= 0)
+                                            var totalStock = m.Batches?.Where(b => b.ExpiryDate > DateTime.UtcNow && b.QuantityAvailable > 0 && !b.IsArchived && b.Status != BatchStatus.Expired && b.Status != BatchStatus.Exhausted && b.Status != BatchStatus.Quarantined && b.Status != BatchStatus.Recalled).Sum(b => b.QuantityAvailable) ?? 0;
+                                            <tr class="medicine-row" 
+                                                data-name="@m.MedicineName.ToLower()" 
+                                                data-brand="@(m.Brand?.Name?.ToLower() ?? "")" 
+                                                data-generic="@(m.GenericName?.Name?.ToLower() ?? "")" 
+                                                data-category="@(m.Category?.Name?.ToLower() ?? "")"
+                                                data-safety="@(m.IsControlled ? "ctrl" : (m.IsPrescriptionRequired ? "rx" : "otc"))"
+                                                data-manufacturer="@(m.Manufacturer?.Name?.ToLower() ?? "")"
+                                                data-stock="@totalStock">
+                                                <td>
+                                                    <div class="fw-bold text-dark">@m.MedicineName</div>
+                                                    <div class="text-muted small">
+                                                        <span class="badge bg-light text-dark border">@m.DosageForm</span>
+                                                        @if(!string.IsNullOrEmpty(m.Strength))
                                                         {
-                                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">0 units</span>
+                                                            <span class="badge bg-secondary-subtle text-secondary">@m.Strength</span>
                                                         }
-                                                        else if (totalStock <= 10)
-                                                        {
-                                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle">@totalStock units</span>
-                                                        }
-                                                        else
-                                                        {
-                                                            <span class="badge bg-success-subtle text-success border border-success-subtle">@totalStock units</span>
-                                                        }
-                                                    </td>
-                                                    <td class="text-center">
-                                                        @if (med.IsPrescriptionRequired)
-                                                        {
-                                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle me-1">Rx</span>
-                                                        }
-                                                        @if (med.IsControlled)
-                                                        {
-                                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Ctrl</span>
-                                                        }
-                                                        @if (!med.IsPrescriptionRequired && !med.IsControlled)
-                                                        {
-                                                            <span class="badge bg-success-subtle text-success">OTC</span>
-                                                        }
-                                                    </td>
-                                                </tr>
-                                            }
-                                            <tr id="noFilterResultsRow" style="display:none;">
-                                                <td colspan="6" class="text-center py-4 text-muted">
-                                                    No medications match the selected filter criteria.
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div class="fw-semibold text-primary">@(m.Brand?.Name ?? "Generic / Unbranded")</div>
+                                                    <div class="text-muted small">@(m.GenericName?.Name ?? "-")</div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge bg-info-subtle text-dark border border-info-subtle">
+                                                        @(m.Category?.Name ?? "Uncategorized")
+                                                    </span>
+                                                </td>
+                                                <td>
+                                                    <span class="text-truncate d-inline-block" style="max-width: 140px;">
+                                                        @(m.Manufacturer?.Name ?? "-")
+                                                    </span>
+                                                </td>
+                                                <td class="text-center">
+                                                    @if(totalStock == 0)
+                                                    {
+                                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">0 units</span>
+                                                    }
+                                                    else if(totalStock <= 10)
+                                                    {
+                                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle">@totalStock units</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle">@totalStock units</span>
+                                                    }
+                                                </td>
+                                                <td class="text-center">
+                                                    @if(m.IsPrescriptionRequired)
+                                                    {
+                                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle me-1" title="Prescription Required">Rx</span>
+                                                    }
+                                                    @if(m.IsControlled)
+                                                    {
+                                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle" title="Controlled Substance">Ctrl</span>
+                                                    }
+                                                    @if(!m.IsPrescriptionRequired && !m.IsControlled)
+                                                    {
+                                                        <span class="badge bg-success-subtle text-success">OTC</span>
+                                                    }
                                                 </td>
                                             </tr>
                                         }
-                                        else
-                                        {
-                                            <tr>
-                                                <td colspan="6" class="text-center py-4 text-muted">
-                                                    No medicines configured yet. Use the formulation builder on the left to define your first medication.
-                                                </td>
-                                            </tr>
-                                        }
+                                        <tr id="noFilterResultsRow" style="display:none;">
+                                            <td colspan="6" class="text-center py-4 text-muted">
+                                                <span class="material-symbols-outlined fs-3 d-block mb-1 text-secondary">search_off</span>
+                                                No formulations match your search criteria.
+                                            </td>
+                                        </tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -449,249 +396,202 @@
                     </div>
                 </div>
 
-                <!-- 2. BRANDS TAB -->
-                <div class="tab-pane fade @(Model.ActiveTab == "brands" ? "show active" : "")" id="brands" role="tabpanel">
+                <!-- ======================================================= -->
+                <!-- 2. MEDICINE MASTER DATA TAB (Brands, Generics, etc.)     -->
+                <!-- ======================================================= -->
+                <div class="tab-pane fade @(Model.ActiveTab == "medMaster" || Model.ActiveTab == "brands" || Model.ActiveTab == "generics" || Model.ActiveTab == "categories" || Model.ActiveTab == "manufacturers" ? "show active" : "")" id="medMaster" role="tabpanel">
                     <div class="row g-4">
-                        <div class="col-md-4 border-end pe-lg-4">
-                            <div class="d-flex align-items-center mb-3">
-                                <span class="material-symbols-outlined text-primary fs-4 me-2">verified</span>
-                                <h5 class="text-dark fw-bold mb-0">Register New Brand</h5>
+                        <!-- Left Column: Dynamic Adaptive Form for Medicine Master Data -->
+                        <div class="col-xl-4 col-lg-5 border-end pe-lg-4">
+                            <div class="d-flex align-items-center mb-2">
+                                <span class="material-symbols-outlined text-primary fs-4 me-2">science</span>
+                                <h5 class="text-dark fw-bold mb-0">Define Medicine Master Entity</h5>
                             </div>
-                            <form method="post" asp-page-handler="AddBrand">
+                            <p class="text-muted small mb-3">Select the entity type from the dropdown below. The input form below will adapt dynamically without reloading the page.</p>
+
+                            <!-- Entity Selector Dropdown -->
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-dark text-uppercase mb-1">Select Medicine Entity Type <span class="text-danger">*</span></label>
+                                <select id="medMasterTypeSelect" class="form-select form-select-lg rounded-3 fw-bold border-primary-subtle text-primary shadow-sm">
+                                    <option value="brand">🏷️ Pharmaceutical Brand</option>
+                                    <option value="generic">🧪 Generic Compound Name</option>
+                                    <option value="category">📂 Therapeutic Category</option>
+                                    <option value="manufacturer">🏭 Manufacturer / Clinical Lab</option>
+                                </select>
+                            </div>
+
+                            <!-- 1. Brand Form -->
+                            <form method="post" asp-page-handler="AddBrand" id="brandDynamicForm" class="med-master-form">
                                 <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">Brand Trade Name <span class="text-danger">*</span></label>
+                                    <label class="form-label small fw-semibold text-dark mb-1">Brand Trade Name <span class="text-danger">*</span></label>
                                     <input type="text" asp-for="NewBrand.Name" class="form-control rounded-3" placeholder="e.g. Panadol, Glucophage, Advil" required />
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">Manufacturer / Lab</label>
-                                    <select asp-for="NewBrand.ManufacturerId" class="form-select rounded-3">
-                                        <option value="">-- Optional: Link Manufacturer --</option>
+                                    <label class="form-label small fw-semibold text-dark mb-1">Manufacturer (Optional)</label>
+                                    <select asp-for="NewBrand.ManufacturerId" id="brandMfgSelect" class="form-select rounded-3">
+                                        <option value="">-- Link Manufacturer --</option>
                                         @foreach(var m in Model.Manufacturers)
                                         {
-                                            <option value="@m.ManufacturerId">@m.Name (@m.Address)</option>
+                                            <option value="@m.ManufacturerId">@m.Name</option>
                                         }
                                     </select>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">Description / Trademark Info</label>
-                                    <textarea asp-for="NewBrand.Description" class="form-control rounded-3" rows="3" placeholder="Notes, manufacturer origin, licensing info..."></textarea>
+                                    <label class="form-label small fw-semibold text-dark mb-1">Description</label>
+                                    <textarea asp-for="NewBrand.Description" class="form-control rounded-3" rows="2"></textarea>
                                 </div>
-                                <button type="submit" class="btn btn-primary w-100 py-2 rounded-pill fw-bold shadow-sm">
-                                    <span class="material-symbols-outlined align-middle fs-5 me-1">save</span> Save Brand
+                                <button type="submit" class="btn btn-primary w-100 py-2 rounded-3 fw-bold shadow-sm d-flex align-items-center justify-content-center">
+                                    <span class="material-symbols-outlined fs-5 me-2">save</span> Save Brand
                                 </button>
                             </form>
-                        </div>
-                        <div class="col-md-8 ps-lg-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="text-dark fw-bold mb-0">Registered Pharmaceutical Brands</h5>
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">@Model.Brands.Count Brands</span>
-                            </div>
-                            <div class="table-responsive rounded-4 border overflow-hidden">
-                                <table class="table table-hover align-middle mb-0">
-                                    <thead class="bg-light small uppercase text-muted">
-                                        <tr>
-                                            <th>ID</th>
-                                            <th>Brand Name</th>
-                                            <th>Manufacturer</th>
-                                            <th>Description</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="small">
-                                        @foreach(var b in Model.Brands)
-                                        {
-                                            <tr>
-                                                <td class="text-muted font-data-mono">#@b.BrandId</td>
-                                                <td class="fw-bold text-dark">@b.Name</td>
-                                                <td>@(b.Manufacturer?.Name ?? "-")</td>
-                                                <td class="text-muted">@(b.Description ?? "-")</td>
-                                            </tr>
-                                        }
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
 
-                <!-- 3. GENERICS TAB -->
-                <div class="tab-pane fade @(Model.ActiveTab == "generics" ? "show active" : "")" id="generics" role="tabpanel">
-                    <div class="row g-4">
-                        <div class="col-md-4 border-end pe-lg-4">
-                            <div class="d-flex align-items-center mb-3">
-                                <span class="material-symbols-outlined text-primary fs-4 me-2">science</span>
-                                <h5 class="text-dark fw-bold mb-0">Register Generic Chemical Compound</h5>
-                            </div>
-                            <form method="post" asp-page-handler="AddGenericName">
+                            <!-- 2. Generic Compound Form -->
+                            <form method="post" asp-page-handler="AddGenericName" id="genericDynamicForm" class="med-master-form" style="display: none;">
                                 <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">Generic Compound Name <span class="text-danger">*</span></label>
-                                    <input type="text" asp-for="NewGenericName.Name" class="form-control rounded-3" placeholder="e.g. Paracetamol, Amoxicillin, Warfarin" required />
+                                    <label class="form-label small fw-semibold text-dark mb-1">Generic Compound Name <span class="text-danger">*</span></label>
+                                    <input type="text" asp-for="NewGenericName.Name" class="form-control rounded-3" placeholder="e.g. Paracetamol, Amoxicillin" required />
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">Scientific / INN Name</label>
+                                    <label class="form-label small fw-semibold text-dark mb-1">Scientific / INN Name</label>
                                     <input type="text" asp-for="NewGenericName.ScientificName" class="form-control rounded-3" placeholder="e.g. Acetaminophen" />
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">Therapeutic Class</label>
-                                    <textarea asp-for="NewGenericName.TherapeuticClass" class="form-control rounded-3" rows="2" placeholder="e.g. Analgesic, Antipyretic, Broad-spectrum Antibiotic"></textarea>
+                                    <label class="form-label small fw-semibold text-dark mb-1">Therapeutic Class</label>
+                                    <input type="text" asp-for="NewGenericName.TherapeuticClass" class="form-control rounded-3" />
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">ATC Classification Code</label>
+                                    <label class="form-label small fw-semibold text-dark mb-1">ATC Code</label>
                                     <input type="text" asp-for="NewGenericName.ATCCode" class="form-control rounded-3 font-data-mono" placeholder="e.g. N02BE01" />
                                 </div>
-                                <button type="submit" class="btn btn-primary w-100 py-2 rounded-pill fw-bold shadow-sm">
-                                    <span class="material-symbols-outlined align-middle fs-5 me-1">save</span> Save Generic Compound
+                                <button type="submit" class="btn btn-primary w-100 py-2 rounded-3 fw-bold shadow-sm d-flex align-items-center justify-content-center">
+                                    <span class="material-symbols-outlined fs-5 me-2">save</span> Save Generic Compound
+                                </button>
+                            </form>
+
+                            <!-- 3. Category Form -->
+                            <form method="post" asp-page-handler="AddCategory" id="categoryDynamicForm" class="med-master-form" style="display: none;">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold text-dark mb-1">Category Name <span class="text-danger">*</span></label>
+                                    <input type="text" asp-for="NewCategory.Name" class="form-control rounded-3" placeholder="e.g. Antibiotics, Cardiology, Analgesics" required />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold text-dark mb-1">Clinical Description</label>
+                                    <textarea asp-for="NewCategory.Description" class="form-control rounded-3" rows="3" placeholder="Medical indications and therapeutic classification..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100 py-2 rounded-3 fw-bold shadow-sm d-flex align-items-center justify-content-center">
+                                    <span class="material-symbols-outlined fs-5 me-2">save</span> Save Category
+                                </button>
+                            </form>
+
+                            <!-- 4. Manufacturer Form -->
+                            <form method="post" asp-page-handler="AddManufacturer" id="mfgDynamicForm" class="med-master-form" style="display: none;">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold text-dark mb-1">Manufacturer / Lab Name <span class="text-danger">*</span></label>
+                                    <input type="text" asp-for="NewManufacturer.Name" class="form-control rounded-3" placeholder="e.g. GlaxoSmithKline, Pfizer Labs" required />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold text-dark mb-1">License #</label>
+                                    <input type="text" asp-for="NewManufacturer.LicenseNumber" class="form-control rounded-3" />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold text-dark mb-1">Address / Country</label>
+                                    <input type="text" asp-for="NewManufacturer.Address" class="form-control rounded-3" />
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100 py-2 rounded-3 fw-bold shadow-sm d-flex align-items-center justify-content-center">
+                                    <span class="material-symbols-outlined fs-5 me-2">save</span> Save Manufacturer
                                 </button>
                             </form>
                         </div>
-                        <div class="col-md-8 ps-lg-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="text-dark fw-bold mb-0">Active Pharmaceutical Compounds</h5>
-                                <span class="badge bg-success-subtle text-success border border-success-subtle">@Model.GenericNames.Count Generic Compounds</span>
+
+                        <!-- Right Column: Filter Choose Buttons & Medicine Master Table -->
+                        <div class="col-xl-8 col-lg-7 ps-lg-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <div>
+                                    <h5 class="text-dark fw-bold mb-0">Configured Medicine Master Data</h5>
+                                    <span class="text-muted small" id="medMasterCountLabel">Showing all @medMasterCount configured medicine master records</span>
+                                </div>
                             </div>
+
+                            <!-- Choose Filter Buttons -->
+                            <div class="d-flex flex-wrap gap-2 mb-3" id="medMasterFilterBar">
+                                <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 med-master-filter active" data-type="all">
+                                    All Medicine Master (<span id="catCount-medAll">@medMasterCount</span>)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 med-master-filter text-dark" data-type="brand">
+                                    🏷️ Brands (<span id="catCount-brand">@Model.Brands.Count</span>)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 med-master-filter text-dark" data-type="generic">
+                                    🧪 Generic Names (<span id="catCount-generic">@Model.GenericNames.Count</span>)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 med-master-filter text-dark" data-type="category">
+                                    📂 Categories (<span id="catCount-category">@Model.Categories.Count</span>)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 med-master-filter text-dark" data-type="manufacturer">
+                                    🏭 Manufacturers (<span id="catCount-manufacturer">@Model.Manufacturers.Count</span>)
+                                </button>
+                            </div>
+
                             <div class="table-responsive rounded-4 border overflow-hidden">
-                                <table class="table table-hover align-middle mb-0">
+                                <table class="table table-hover align-middle mb-0" id="medMasterTable">
                                     <thead class="bg-light small uppercase text-muted">
                                         <tr>
-                                            <th>ID</th>
-                                            <th>Compound Name</th>
-                                            <th>Scientific / INN</th>
-                                            <th>Therapeutic Class</th>
-                                            <th>ATC Code</th>
+                                            <th>Type</th>
+                                            <th>Name / Title</th>
+                                            <th>Details & Specifications</th>
+                                            <th class="text-center">Status</th>
+                                            <th class="text-end pe-3">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody class="small">
-                                        @foreach(var g in Model.GenericNames)
+                                        <!-- Brands -->
+                                        @foreach (var b in Model.Brands)
                                         {
-                                            <tr>
-                                                <td class="text-muted font-data-mono">#@g.GenericNameId</td>
-                                                <td class="fw-bold text-dark">@g.Name</td>
-                                                <td>@(g.ScientificName ?? "-")</td>
-                                                <td class="text-truncate" style="max-width: 220px;">@(g.TherapeuticClass ?? "-")</td>
-                                                <td class="font-data-mono">@(g.ATCCode ?? "-")</td>
+                                            <tr class="med-record-row" data-type="brand" data-id="@b.BrandId">
+                                                <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle"><span class="material-symbols-outlined fs-6 me-1 align-middle">verified</span> Brand</span></td>
+                                                <td class="fw-bold text-dark">@b.Name</td>
+                                                <td class="text-muted">Mfg: @(b.Manufacturer?.Name ?? "None") | @(b.Description ?? "-")</td>
+                                                <td class="text-center"><span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span></td>
+                                                <td class="text-end pe-3">
+                                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-record" data-handler="DeleteBrand" data-id="@b.BrandId" data-name="@b.Name" data-type="brand" title="Delete Brand"><span class="material-symbols-outlined fs-6 align-middle">delete</span></button>
+                                                </td>
                                             </tr>
                                         }
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 4. CATEGORIES TAB -->
-                <div class="tab-pane fade @(Model.ActiveTab == "categories" ? "show active" : "")" id="categories" role="tabpanel">
-                     <div class="row g-4">
-                        <div class="col-md-4 border-end pe-lg-4">
-                            <div class="d-flex align-items-center mb-3">
-                                <span class="material-symbols-outlined text-primary fs-4 me-2">category</span>
-                                <h5 class="text-dark fw-bold mb-0">Add Therapeutic Category</h5>
-                            </div>
-                            <form method="post" asp-page-handler="AddCategory">
-                                <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">Category Name <span class="text-danger">*</span></label>
-                                    <input type="text" asp-for="NewCategory.Name" class="form-control rounded-3" placeholder="e.g. Antibiotics, Analgesics, Cardiology" required />
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">Clinical Description</label>
-                                    <textarea asp-for="NewCategory.Description" class="form-control rounded-3" rows="3" placeholder="Description of medical indications and pharmacological classification..."></textarea>
-                                </div>
-                                <button type="submit" class="btn btn-primary w-100 py-2 rounded-pill fw-bold shadow-sm">
-                                    <span class="material-symbols-outlined align-middle fs-5 me-1">save</span> Save Category
-                                </button>
-                            </form>
-                        </div>
-                        <div class="col-md-8 ps-lg-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="text-dark fw-bold mb-0">Configured Therapeutic Categories</h5>
-                                <span class="badge bg-info-subtle text-info border border-info-subtle">@Model.Categories.Count Categories</span>
-                            </div>
-                            <div class="table-responsive rounded-4 border overflow-hidden">
-                                <table class="table table-hover align-middle mb-0">
-                                    <thead class="bg-light small uppercase text-muted">
-                                        <tr>
-                                            <th>ID</th>
-                                            <th>Category Name</th>
-                                            <th>Description</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="small">
-                                        @foreach(var c in Model.Categories)
+                                        <!-- Generics -->
+                                        @foreach (var g in Model.GenericNames)
                                         {
-                                            <tr>
-                                                <td class="text-muted font-data-mono">#@c.CategoryId</td>
+                                            <tr class="med-record-row" data-type="generic" data-id="@g.GenericNameId">
+                                                <td><span class="badge bg-success-subtle text-success border border-success-subtle"><span class="material-symbols-outlined fs-6 me-1 align-middle">science</span> Generic</span></td>
+                                                <td class="fw-bold text-dark">@g.Name</td>
+                                                <td class="text-muted">@(g.ScientificName ?? "-") | @(g.TherapeuticClass ?? "-") @(string.IsNullOrEmpty(g.ATCCode) ? "" : $"[{g.ATCCode}]")</td>
+                                                <td class="text-center"><span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span></td>
+                                                <td class="text-end pe-3">
+                                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-record" data-handler="DeleteGeneric" data-id="@g.GenericNameId" data-name="@g.Name" data-type="generic" title="Delete Generic"><span class="material-symbols-outlined fs-6 align-middle">delete</span></button>
+                                                </td>
+                                            </tr>
+                                        }
+                                        <!-- Categories -->
+                                        @foreach (var c in Model.Categories)
+                                        {
+                                            <tr class="med-record-row" data-type="category" data-id="@c.CategoryId">
+                                                <td><span class="badge bg-info-subtle text-dark border border-info-subtle"><span class="material-symbols-outlined fs-6 me-1 align-middle">category</span> Category</span></td>
                                                 <td class="fw-bold text-dark">@c.Name</td>
                                                 <td class="text-muted">@(c.Description ?? "-")</td>
+                                                <td class="text-center"><span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span></td>
+                                                <td class="text-end pe-3">
+                                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-record" data-handler="DeleteCategory" data-id="@c.CategoryId" data-name="@c.Name" data-type="category" title="Delete Category"><span class="material-symbols-outlined fs-6 align-middle">delete</span></button>
+                                                </td>
                                             </tr>
                                         }
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 5. MANUFACTURERS TAB -->
-                <div class="tab-pane fade @(Model.ActiveTab == "manufacturers" ? "show active" : "")" id="manufacturers" role="tabpanel">
-                     <div class="row g-4">
-                        <div class="col-md-4 border-end pe-lg-4">
-                            <div class="d-flex align-items-center mb-3">
-                                <span class="material-symbols-outlined text-primary fs-4 me-2">factory</span>
-                                <h5 class="text-dark fw-bold mb-0">Register Manufacturer / Lab</h5>
-                            </div>
-                            <form method="post" asp-page-handler="AddManufacturer">
-                                <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">Manufacturer / Lab Name <span class="text-danger">*</span></label>
-                                    <input type="text" asp-for="NewManufacturer.Name" class="form-control rounded-3" placeholder="e.g. GlaxoSmithKline, Pfizer Labs, Novartis" required />
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">Drug Manufacturing License #</label>
-                                    <input type="text" asp-for="NewManufacturer.LicenseNumber" class="form-control rounded-3 font-data-mono" placeholder="e.g. LIC-MFG-001" />
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label small text-muted text-uppercase fw-bold">Country / Headquarter Address</label>
-                                    <input type="text" asp-for="NewManufacturer.Address" class="form-control rounded-3" placeholder="e.g. London, UK / New York, USA" />
-                                </div>
-                                <div class="row g-2 mb-3">
-                                    <div class="col-sm-6">
-                                        <label class="form-label small text-muted text-uppercase fw-bold">Contact Email</label>
-                                        <input type="email" asp-for="NewManufacturer.ContactEmail" class="form-control rounded-3" placeholder="info@pharma.com" />
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <label class="form-label small text-muted text-uppercase fw-bold">Phone Number</label>
-                                        <input type="text" asp-for="NewManufacturer.ContactPhone" class="form-control rounded-3" placeholder="+44 20 8047 5000" />
-                                    </div>
-                                </div>
-                                <button type="submit" class="btn btn-primary w-100 py-2 rounded-pill fw-bold shadow-sm">
-                                    <span class="material-symbols-outlined align-middle fs-5 me-1">save</span> Save Manufacturer / Lab
-                                </button>
-                            </form>
-                        </div>
-                        <div class="col-md-8 ps-lg-4">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h5 class="text-dark fw-bold mb-0">Authorized Manufacturers & Clinical Labs</h5>
-                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">@Model.Manufacturers.Count Manufacturers</span>
-                            </div>
-                            <div class="table-responsive rounded-4 border overflow-hidden">
-                                <table class="table table-hover align-middle mb-0">
-                                    <thead class="bg-light small uppercase text-muted">
-                                        <tr>
-                                            <th>ID</th>
-                                            <th>Manufacturer / Lab</th>
-                                            <th>License #</th>
-                                            <th>Country / Location</th>
-                                            <th>Contact</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="small">
-                                        @foreach(var m in Model.Manufacturers)
+                                        <!-- Manufacturers -->
+                                        @foreach (var m in Model.Manufacturers)
                                         {
-                                            <tr>
-                                                <td class="text-muted font-data-mono">#@m.ManufacturerId</td>
+                                            <tr class="med-record-row" data-type="manufacturer" data-id="@m.ManufacturerId">
+                                                <td><span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle"><span class="material-symbols-outlined fs-6 me-1 align-middle">factory</span> Manufacturer</span></td>
                                                 <td class="fw-bold text-dark">@m.Name</td>
-                                                <td class="font-data-mono text-secondary">@(m.LicenseNumber ?? "-")</td>
-                                                <td>@(m.Address ?? "-")</td>
-                                                <td class="small">
-                                                    @if(!string.IsNullOrEmpty(m.ContactEmail)){ <div><span class="material-symbols-outlined fs-6 align-middle me-1">email</span>@m.ContactEmail</div> }
-                                                    @if(!string.IsNullOrEmpty(m.ContactPhone)){ <div><span class="material-symbols-outlined fs-6 align-middle me-1">call</span>@m.ContactPhone</div> }
+                                                <td class="text-muted">Lic: @(m.LicenseNumber ?? "-") | @(m.Address ?? "-")</td>
+                                                <td class="text-center"><span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span></td>
+                                                <td class="text-end pe-3">
+                                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-record" data-handler="DeleteManufacturer" data-id="@m.ManufacturerId" data-name="@m.Name" data-type="manufacturer" title="Delete Manufacturer"><span class="material-symbols-outlined fs-6 align-middle">delete</span></button>
                                                 </td>
                                             </tr>
                                         }
@@ -702,7 +602,176 @@
                     </div>
                 </div>
 
-                <!-- 6. SUPPLIERS TAB -->
+                <!-- ======================================================= -->
+                <!-- 3. LOGISTICS & COMMERCIAL MASTER DATA TAB               -->
+                <!-- ======================================================= -->
+                <div class="tab-pane fade @(Model.ActiveTab == "logistics" || Model.ActiveTab == "terms" ? "show active" : "")" id="logistics" role="tabpanel">
+                    <div class="row g-4">
+                        <!-- Left Form: Add Logistics / Commercial Option -->
+                        <div class="col-xl-4 col-lg-5 border-end pe-lg-4">
+                            <div class="d-flex align-items-center mb-3">
+                                <span class="material-symbols-outlined text-primary fs-4 me-2">tune</span>
+                                <h5 class="text-dark fw-bold mb-0">Add Logistics / Commercial Term</h5>
+                            </div>
+                            <p class="text-muted small mb-4">Define new custom shipping methods, storage temperature classes, freight/incoterms, payment terms, or payment methods for Procurement & Storage.</p>
+
+                            <form method="post" asp-page-handler="AddProcurementOption" id="termsForm">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold text-dark mb-1">Term Category <span class="text-danger">*</span></label>
+                                    <select asp-for="NewProcurementOption.OptionType" id="logisticsCatSelect" class="form-select rounded-3" required>
+                                        <option value="@ProcurementOptionType.ShippingMethod">🚚 Shipping Method (@shippingCount active)</option>
+                                        <option value="@ProcurementOptionType.StorageTemperatureClass">❄️ Storage Temperature Class (@tempCount active)</option>
+                                        <option value="@ProcurementOptionType.FreightTerm">📦 Freight Terms / Incoterms (@freightCount active)</option>
+                                        <option value="@ProcurementOptionType.PaymentTerm">💳 Payment Terms (@paymentTermsCount active)</option>
+                                        <option value="@ProcurementOptionType.PaymentMethod">🏦 Payment Method (@paymentMethodsCount active)</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold text-dark mb-1">Term Name / Title <span class="text-danger">*</span></label>
+                                    <input type="text" asp-for="NewProcurementOption.Name" class="form-control rounded-3" placeholder="e.g. Ultra-Cold Chain (-80°C), Net 45 Days, Air Express" required />
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold text-dark mb-1">Description / Specification (Optional)</label>
+                                    <textarea asp-for="NewProcurementOption.Description" class="form-control rounded-3" rows="3" placeholder="Guidelines, temperature bounds, transit guidelines, or payment rules..."></textarea>
+                                </div>
+
+                                <div class="mb-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="form-label small fw-semibold text-dark mb-0">Display Sort Order (Priority)</label>
+                                        <span class="badge bg-light text-muted border font-data-mono" id="logisticsAutoPosBadge">Auto: Position #1</span>
+                                    </div>
+                                    <input type="number" asp-for="NewProcurementOption.DisplayOrder" id="logisticsDisplayOrderInput" class="form-control form-control-sm font-data-mono" value="0" placeholder="0 = Auto-assigned next position" />
+                                    <small class="text-muted" style="font-size: 0.75rem;">Leave as 0 to automatically place at the next position sequence number.</small>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100 py-2 rounded-3 fw-bold shadow-sm d-flex align-items-center justify-content-center">
+                                    <span class="material-symbols-outlined fs-5 me-2">save</span> Save Master Term
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Right List: Terms Configured -->
+                        <div class="col-xl-8 col-lg-7 ps-lg-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <div>
+                                    <h5 class="text-dark fw-bold mb-0">Configured Logistics & Commercial Terms</h5>
+                                    <span class="text-muted small">@Model.ProcurementOptions.Count terms dynamically available across PO & Storage</span>
+                                </div>
+                            </div>
+
+                            <!-- Filter by category pills -->
+                            <div class="d-flex flex-wrap gap-2 mb-3" id="logisticsCategoryFilterBar">
+                                <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 terms-cat-filter active" data-cat="all">
+                                    All Terms (<span id="catCount-termsAll">@Model.ProcurementOptions.Count</span>)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3 terms-cat-filter text-dark" data-cat="@ProcurementOptionType.ShippingMethod">
+                                    🚚 Shipping (<span id="catCount-ShippingMethod">@shippingCount</span>)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 terms-cat-filter text-dark" data-cat="@ProcurementOptionType.StorageTemperatureClass">
+                                    ❄️ Temp Class (<span id="catCount-StorageTemperatureClass">@tempCount</span>)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 terms-cat-filter text-dark" data-cat="@ProcurementOptionType.FreightTerm">
+                                    📦 Freight (<span id="catCount-FreightTerm">@freightCount</span>)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 terms-cat-filter text-dark" data-cat="@ProcurementOptionType.PaymentTerm">
+                                    💳 Payment Terms (<span id="catCount-PaymentTerm">@paymentTermsCount</span>)
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3 terms-cat-filter text-dark" data-cat="@ProcurementOptionType.PaymentMethod">
+                                    🏦 Payment Methods (<span id="catCount-PaymentMethod">@paymentMethodsCount</span>)
+                                </button>
+                            </div>
+
+                            <div class="table-responsive rounded-4 border overflow-hidden">
+                                <table class="table table-hover align-middle mb-0" id="procurementTermsTable">
+                                    <thead class="bg-light small uppercase text-muted">
+                                        <tr>
+                                            <th>Category</th>
+                                            <th>Term Name</th>
+                                            <th>Description</th>
+                                            <th class="text-center">Order Position</th>
+                                            <th class="text-center">Status</th>
+                                            <th class="text-end pe-3">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="small">
+                                        @foreach (var opt in Model.ProcurementOptions)
+                                        {
+                                            var badgeClass = opt.OptionType switch
+                                            {
+                                                ProcurementOptionType.ShippingMethod => "bg-info-subtle text-info border border-info-subtle",
+                                                ProcurementOptionType.StorageTemperatureClass => "bg-primary-subtle text-primary border border-primary-subtle",
+                                                ProcurementOptionType.FreightTerm => "bg-secondary-subtle text-secondary border",
+                                                ProcurementOptionType.PaymentTerm => "bg-success-subtle text-success border border-success-subtle",
+                                                ProcurementOptionType.PaymentMethod => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+                                                _ => "bg-light text-dark"
+                                            };
+
+                                            var icon = opt.OptionType switch
+                                            {
+                                                ProcurementOptionType.ShippingMethod => "local_shipping",
+                                                ProcurementOptionType.StorageTemperatureClass => "ac_unit",
+                                                ProcurementOptionType.FreightTerm => "inventory_2",
+                                                ProcurementOptionType.PaymentTerm => "credit_card",
+                                                ProcurementOptionType.PaymentMethod => "account_balance",
+                                                _ => "tune"
+                                            };
+
+                                            <tr class="term-row" data-id="@opt.ProcurementOptionId" data-cat="@opt.OptionType" data-order="@opt.DisplayOrder">
+                                                <td>
+                                                    <span class="badge @badgeClass d-inline-flex align-items-center">
+                                                        <span class="material-symbols-outlined fs-6 me-1">@icon</span> @opt.OptionType
+                                                    </span>
+                                                </td>
+                                                <td class="fw-bold text-dark term-name">@opt.Name</td>
+                                                <td class="text-muted">@(string.IsNullOrEmpty(opt.Description) ? "-" : opt.Description)</td>
+                                                <td class="text-center" style="width: 90px;">
+                                                    <input type="number" 
+                                                           class="form-control form-control-sm text-center font-data-mono fw-bold term-order-input border shadow-none" 
+                                                           data-id="@opt.ProcurementOptionId" 
+                                                           data-cat="@opt.OptionType"
+                                                           data-original="@opt.DisplayOrder"
+                                                           value="@opt.DisplayOrder" 
+                                                           min="1" 
+                                                           title="Edit position number and press Enter" />
+                                                </td>
+                                                <td class="text-center">
+                                                    @if (opt.IsActive)
+                                                    {
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-secondary-subtle text-secondary border">INACTIVE</span>
+                                                    }
+                                                </td>
+                                                <td class="text-end pe-3">
+                                                    <div class="d-inline-flex align-items-center gap-1">
+                                                        <button type="button" class="btn btn-sm btn-light border rounded-circle p-1 btn-move-term" data-id="@opt.ProcurementOptionId" data-direction="up" title="Move Up"><span class="material-symbols-outlined fs-6 align-middle">keyboard_arrow_up</span></button>
+                                                        <button type="button" class="btn btn-sm btn-light border rounded-circle p-1 btn-move-term" data-id="@opt.ProcurementOptionId" data-direction="down" title="Move Down"><span class="material-symbols-outlined fs-6 align-middle">keyboard_arrow_down</span></button>
+                                                        <button type="button" class="btn btn-sm @(opt.IsActive ? "btn-outline-secondary" : "btn-outline-success") rounded-pill px-2 py-1 btn-toggle-term" data-id="@opt.ProcurementOptionId" title="Toggle active status"><span class="material-symbols-outlined fs-6 align-middle">@(opt.IsActive ? "toggle_on" : "toggle_off")</span></button>
+                                                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-term" data-id="@opt.ProcurementOptionId" data-name="@opt.Name" title="Delete Term"><span class="material-symbols-outlined fs-6 align-middle">delete</span></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        }
+                                        @if (!Model.ProcurementOptions.Any())
+                                        {
+                                            <tr>
+                                                <td colspan="6" class="text-center py-4 text-muted">No dynamic terms defined yet.</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ======================================================= -->
+                <!-- 4. SUPPLIERS & VENDORS TAB                              -->
+                <!-- ======================================================= -->
                 <div class="tab-pane fade @(Model.ActiveTab == "suppliers" ? "show active" : "")" id="suppliers" role="tabpanel">
                      <div class="row g-4">
                         <div class="col-md-4 border-end pe-lg-4">
@@ -710,7 +779,7 @@
                                 <span class="material-symbols-outlined text-primary fs-4 me-2">local_shipping</span>
                                 <h5 class="text-dark fw-bold mb-0">Onboard Supplier / Vendor</h5>
                             </div>
-                            <form method="post" asp-page-handler="AddSupplier">
+                            <form method="post" asp-page-handler="AddSupplier" id="supplierForm">
                                 <div class="mb-3">
                                     <label class="form-label small text-muted text-uppercase fw-bold">Supplier Name <span class="text-danger">*</span></label>
                                     <input type="text" asp-for="NewSupplier.Name" class="form-control rounded-3" placeholder="e.g. MedSupply Distributors Ltd." required />
@@ -745,10 +814,10 @@
                         <div class="col-md-8 ps-lg-4">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h5 class="text-dark fw-bold mb-0">Authorized Supply Chain Partners</h5>
-                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle">@Model.Suppliers.Count Suppliers</span>
+                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle" id="suppliersHeaderBadge">@Model.Suppliers.Count Suppliers</span>
                             </div>
                             <div class="table-responsive rounded-4 border overflow-hidden">
-                                <table class="table table-hover align-middle mb-0">
+                                <table class="table table-hover align-middle mb-0" id="suppliersTable">
                                     <thead class="bg-light small uppercase text-muted">
                                         <tr>
                                             <th>ID</th>
@@ -789,7 +858,6 @@
                         </div>
                     </div>
                 </div>
-
             </div>
         </div>
     </div>
@@ -820,7 +888,9 @@
                 });
             });
 
-            // Multi-criteria live filter on medicines table
+            // ========================================================
+            // TAB 1: MEDICINES FILTERING & AUTO-COMPOSE
+            // ========================================================
             const filterInput = document.getElementById("medicineFilterInput");
             const filterSafety = document.getElementById("filterSafety");
             const filterManufacturer = document.getElementById("filterManufacturer");
@@ -844,16 +914,10 @@
                     const rowMfg = row.getAttribute("data-manufacturer") || "";
                     const rowStock = parseInt(row.getAttribute("data-stock") || "0", 10);
 
-                    // Search text match
                     const matchesQuery = !query || name.includes(query) || brand.includes(query) || generic.includes(query) || category.includes(query);
-
-                    // Safety match
                     const matchesSafety = !safety || rowSafety === safety;
-
-                    // Manufacturer match
                     const matchesMfg = !mfg || rowMfg === mfg;
 
-                    // Stock match
                     let matchesStock = true;
                     if (stock === "zero") {
                         matchesStock = (rowStock === 0);
@@ -891,7 +955,6 @@
                 }
             });
 
-            // Auto Compose helper
             const btnAutoCompose = document.getElementById("btnAutoCompose");
             const medNameInput = document.getElementById("medNameInput");
             const medBrandSelect = document.getElementById("medBrandSelect");
@@ -900,10 +963,10 @@
             const medDosageFormSelect = document.getElementById("medDosageFormSelect");
 
             function autoGenerateName() {
-                const brandText = medBrandSelect.value ? medBrandSelect.options[medBrandSelect.selectedIndex].text : "";
-                const genericText = medGenericSelect.value ? medGenericSelect.options[medGenericSelect.selectedIndex].text : "";
-                const strength = medStrengthInput.value.trim();
-                const dosage = medDosageFormSelect.value;
+                const brandText = medBrandSelect?.value ? medBrandSelect.options[medBrandSelect.selectedIndex].text : "";
+                const genericText = medGenericSelect?.value ? medGenericSelect.options[medGenericSelect.selectedIndex].text : "";
+                const strength = medStrengthInput?.value.trim() || "";
+                const dosage = medDosageFormSelect?.value || "";
 
                 let name = "";
                 if (brandText && brandText !== "-- Generic / None --") {
@@ -915,7 +978,7 @@
                 if (name) {
                     if (strength) name += ` ${strength}`;
                     if (dosage) name += ` ${dosage}`;
-                    medNameInput.value = name;
+                    if (medNameInput) medNameInput.value = name;
                 }
             }
 
@@ -923,7 +986,6 @@
                 btnAutoCompose.addEventListener("click", autoGenerateName);
             }
 
-            // Also auto-compose on generic/brand change if name is empty
             [medBrandSelect, medGenericSelect, medStrengthInput, medDosageFormSelect].forEach(elem => {
                 if (elem) {
                     elem.addEventListener("change", function () {
@@ -932,6 +994,651 @@
                         }
                     });
                 }
+            });
+
+            // ========================================================
+            // TAB 2: MEDICINE MASTER DATA (Dynamic Form & Filters)
+            // ========================================================
+            const medMasterTypeSelect = document.getElementById("medMasterTypeSelect");
+            const medMasterFilterButtons = document.querySelectorAll(".med-master-filter");
+
+            function switchMedMasterForm(type) {
+                const brandF = document.getElementById("brandDynamicForm");
+                const genericF = document.getElementById("genericDynamicForm");
+                const categoryF = document.getElementById("categoryDynamicForm");
+                const mfgF = document.getElementById("mfgDynamicForm");
+
+                if (brandF) brandF.style.display = (type === "brand") ? "block" : "none";
+                if (genericF) genericF.style.display = (type === "generic") ? "block" : "none";
+                if (categoryF) categoryF.style.display = (type === "category") ? "block" : "none";
+                if (mfgF) mfgF.style.display = (type === "manufacturer") ? "block" : "none";
+
+                if (medMasterTypeSelect && medMasterTypeSelect.value !== type) {
+                    medMasterTypeSelect.value = type;
+                }
+            }
+
+            function filterMedMasterTable(selectedType) {
+                medMasterFilterButtons.forEach(btn => {
+                    if (btn.getAttribute("data-type") === selectedType) {
+                        btn.classList.add("active", "btn-dark");
+                        btn.classList.remove("text-dark");
+                    } else {
+                        btn.classList.remove("active", "btn-dark");
+                        btn.classList.add("text-dark");
+                    }
+                });
+
+                const allRows = document.querySelectorAll("#medMasterTable tbody tr.med-record-row");
+                let visible = 0;
+                allRows.forEach(row => {
+                    const rowType = row.getAttribute("data-type");
+                    if (selectedType === "all" || rowType === selectedType) {
+                        row.style.display = "";
+                        visible++;
+                    } else {
+                        row.style.display = "none";
+                    }
+                });
+
+                const totalLabel = document.getElementById("medMasterCountLabel");
+                if (totalLabel) {
+                    totalLabel.textContent = selectedType === "all"
+                        ? `Showing all ${allRows.length} configured medicine master records`
+                        : `Showing ${visible} of ${allRows.length} records in this category`;
+                }
+            }
+
+            if (medMasterTypeSelect) {
+                medMasterTypeSelect.addEventListener("change", function () {
+                    switchMedMasterForm(this.value);
+                    filterMedMasterTable(this.value);
+                });
+            }
+
+            medMasterFilterButtons.forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const type = this.getAttribute("data-type");
+                    filterMedMasterTable(type);
+                    if (type !== "all") {
+                        switchMedMasterForm(type);
+                    }
+                });
+            });
+
+            // Medicine Master Delete via AJAX
+            const medMasterTable = document.getElementById("medMasterTable");
+            if (medMasterTable) {
+                medMasterTable.addEventListener("click", function (e) {
+                    const deleteBtn = e.target.closest(".btn-delete-record");
+                    if (!deleteBtn) return;
+
+                    const id = parseInt(deleteBtn.getAttribute("data-id"));
+                    const handler = deleteBtn.getAttribute("data-handler");
+                    const name = deleteBtn.getAttribute("data-name");
+                    const type = deleteBtn.getAttribute("data-type");
+                    if (!confirm(`Delete ${type} '${name}'?`)) return;
+
+                    fetch(`?handler=${handler}&id=${id}`, {
+                        method: 'POST',
+                        headers: {
+                            'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || '',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            const row = document.querySelector(`.med-record-row[data-type="${type}"][data-id="${id}"]`);
+                            if (row) {
+                                row.classList.add("animate__animated", "animate__fadeOut");
+                                setTimeout(() => {
+                                    row.remove();
+                                    updateMedMasterCounters(type, -1);
+                                }, 400);
+                            }
+                            if (typeof showToast === "function") {
+                                showToast("Master Data", data.message);
+                            }
+                        } else {
+                            alert(data.message || "Failed to delete record.");
+                        }
+                    })
+                    .catch(err => console.error(err));
+                });
+            }
+
+            function updateMedMasterCounters(type, change) {
+                const totalBadge = document.getElementById("tabCount-medMaster");
+                const allCatBadge = document.getElementById("catCount-medAll");
+                const catBadge = document.getElementById(`catCount-${type}`);
+                const statMedMaster = document.getElementById("statMedMaster");
+
+                if (totalBadge) {
+                    const cur = parseInt(totalBadge.textContent) || 0;
+                    totalBadge.textContent = Math.max(0, cur + change);
+                }
+                if (allCatBadge) {
+                    const cur = parseInt(allCatBadge.textContent) || 0;
+                    allCatBadge.textContent = Math.max(0, cur + change);
+                }
+                if (catBadge) {
+                    const cur = parseInt(catBadge.textContent) || 0;
+                    catBadge.textContent = Math.max(0, cur + change);
+                }
+                if (statMedMaster) {
+                    const cur = parseInt(statMedMaster.textContent) || 0;
+                    statMedMaster.textContent = Math.max(0, cur + change);
+                }
+            }
+
+            // ========================================================
+            // TAB 3: LOGISTICS & COMMERCIAL TERMS
+            // ========================================================
+            const logisticsCatSelect = document.getElementById("logisticsCatSelect");
+            const logisticsAutoPosBadge = document.getElementById("logisticsAutoPosBadge");
+            const logisticsDisplayOrderInput = document.getElementById("logisticsDisplayOrderInput");
+            const termFilterButtons = document.querySelectorAll(".terms-cat-filter");
+
+            function updateLogisticsAutoPosition() {
+                if (!logisticsCatSelect) return;
+                const cat = logisticsCatSelect.value;
+                const matchingRows = document.querySelectorAll(`#procurementTermsTable tbody tr.term-row[data-cat="${cat}"]`);
+                const nextPos = matchingRows.length + 1;
+                if (logisticsAutoPosBadge) {
+                    logisticsAutoPosBadge.textContent = `Auto: Position #${nextPos} (${matchingRows.length} existing)`;
+                }
+                if (logisticsDisplayOrderInput && (!logisticsDisplayOrderInput.value || logisticsDisplayOrderInput.value === "0")) {
+                    logisticsDisplayOrderInput.placeholder = `Next position: ${nextPos}`;
+                }
+            }
+
+            function filterLogisticsTable(selectedCat) {
+                termFilterButtons.forEach(btn => {
+                    if (btn.getAttribute("data-cat") === selectedCat) {
+                        btn.classList.add("active", "btn-dark");
+                        btn.classList.remove("text-dark");
+                    } else {
+                        btn.classList.remove("active", "btn-dark");
+                        btn.classList.add("text-dark");
+                    }
+                });
+
+                const termRows = document.querySelectorAll("#procurementTermsTable tbody tr.term-row");
+                termRows.forEach(row => {
+                    if (selectedCat === "all" || row.getAttribute("data-cat") === selectedCat) {
+                        row.style.display = "";
+                    } else {
+                        row.style.display = "none";
+                    }
+                });
+            }
+
+            if (logisticsCatSelect) {
+                logisticsCatSelect.addEventListener("change", function () {
+                    updateLogisticsAutoPosition();
+                    filterLogisticsTable(this.value);
+                });
+                updateLogisticsAutoPosition();
+            }
+
+            termFilterButtons.forEach(btn => {
+                btn.addEventListener("click", function () {
+                    const cat = this.getAttribute("data-cat");
+                    filterLogisticsTable(cat);
+                    if (cat !== "all" && logisticsCatSelect) {
+                        logisticsCatSelect.value = cat;
+                        updateLogisticsAutoPosition();
+                    }
+                });
+            });
+
+            // Re-order term input handling (in-place AJAX with automatic cascading shifts)
+            function handleOrderChange(input) {
+                const optId = parseInt(input.getAttribute("data-id"));
+                const oldVal = parseInt(input.getAttribute("data-original") || input.value);
+                const newVal = parseInt(input.value);
+
+                if (isNaN(newVal) || newVal <= 0 || newVal === oldVal) {
+                    input.value = oldVal;
+                    return;
+                }
+
+                fetch('?handler=UpdateOrderPosition', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || '',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        optionId: optId,
+                        newPosition: newVal
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success && data.updatedItems) {
+                        data.updatedItems.forEach(item => {
+                            const row = document.querySelector(`.term-row[data-id="${item.id}"]`);
+                            if (row) {
+                                row.setAttribute("data-order", item.order);
+                                const orderInp = row.querySelector(".term-order-input");
+                                if (orderInp) {
+                                    orderInp.value = item.order;
+                                    orderInp.setAttribute("data-original", item.order);
+                                }
+                            }
+                        });
+
+                        // Re-sort table rows
+                        const tbody = document.querySelector("#procurementTermsTable tbody");
+                        const allRows = Array.from(tbody.querySelectorAll("tr.term-row"));
+
+                        allRows.sort((a, b) => {
+                            const catA = a.getAttribute("data-cat") || "";
+                            const catB = b.getAttribute("data-cat") || "";
+                            if (catA !== catB) return catA.localeCompare(catB);
+                            const orderA = parseInt(a.getAttribute("data-order") || "999");
+                            const orderB = parseInt(b.getAttribute("data-order") || "999");
+                            return orderA - orderB;
+                        });
+
+                        allRows.forEach(row => tbody.appendChild(row));
+                        if (typeof showToast === "function") showToast("Master Data", data.message || "Order position updated.");
+                    } else {
+                        input.value = oldVal;
+                        alert(data.message || "Failed to update order position.");
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    input.value = oldVal;
+                });
+            }
+
+            function wireOrderInput(input) {
+                input.addEventListener("keydown", function (e) {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        this.blur();
+                    }
+                });
+                input.addEventListener("change", function () {
+                    handleOrderChange(this);
+                });
+            }
+
+            document.querySelectorAll(".term-order-input").forEach(wireOrderInput);
+
+            // Logistics Table Actions via Event Delegation
+            const procTermsTable = document.getElementById("procurementTermsTable");
+            if (procTermsTable) {
+                procTermsTable.addEventListener("click", function (e) {
+                    // 1. Move Up / Down
+                    const moveBtn = e.target.closest(".btn-move-term");
+                    if (moveBtn) {
+                        const id = parseInt(moveBtn.getAttribute("data-id"));
+                        const direction = moveBtn.getAttribute("data-direction");
+                        const row = document.querySelector(`.term-row[data-id="${id}"]`);
+                        const currentOrder = parseInt(row?.getAttribute("data-order") || "1");
+                        const targetPos = direction === "up" ? Math.max(1, currentOrder - 1) : currentOrder + 1;
+                        const input = row?.querySelector(".term-order-input");
+                        if (input) {
+                            input.value = targetPos;
+                            handleOrderChange(input);
+                        }
+                        return;
+                    }
+
+                    // 2. Toggle Term
+                    const toggleBtn = e.target.closest(".btn-toggle-term");
+                    if (toggleBtn) {
+                        const id = parseInt(toggleBtn.getAttribute("data-id"));
+                        fetch(`?handler=ToggleProcurementOption&optionId=${id}`, {
+                            method: 'POST',
+                            headers: {
+                                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || '',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.success) {
+                                const row = document.querySelector(`.term-row[data-id="${id}"]`);
+                                const statusTd = row?.children[4];
+                                if (statusTd) {
+                                    statusTd.innerHTML = data.isActive 
+                                        ? '<span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span>'
+                                        : '<span class="badge bg-secondary-subtle text-secondary border">INACTIVE</span>';
+                                }
+                                toggleBtn.className = `btn btn-sm ${data.isActive ? 'btn-outline-secondary' : 'btn-outline-success'} rounded-pill px-2 py-1 btn-toggle-term`;
+                                toggleBtn.querySelector('span').textContent = data.isActive ? 'toggle_on' : 'toggle_off';
+                            }
+                        })
+                        .catch(err => console.error(err));
+                        return;
+                    }
+
+                    // 3. Delete Term
+                    const deleteTermBtn = e.target.closest(".btn-delete-term");
+                    if (deleteTermBtn) {
+                        const id = parseInt(deleteTermBtn.getAttribute("data-id"));
+                        const name = deleteTermBtn.getAttribute("data-name");
+                        if (!confirm(`Delete term '${name}'?`)) return;
+
+                        fetch(`?handler=DeleteProcurementOption&optionId=${id}`, {
+                            method: 'POST',
+                            headers: {
+                                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value || '',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        })
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.success) {
+                                const row = document.querySelector(`.term-row[data-id="${id}"]`);
+                                const cat = row?.getAttribute("data-cat");
+                                if (row) {
+                                    row.classList.add("animate__animated", "animate__fadeOut");
+                                    setTimeout(() => {
+                                        row.remove();
+                                        updateLogisticsCounters(cat, -1);
+                                        updateLogisticsAutoPosition();
+                                    }, 400);
+                                }
+                                if (typeof showToast === "function") {
+                                    showToast("Master Data", data.message);
+                                }
+                            }
+                        })
+                        .catch(err => console.error(err));
+                        return;
+                    }
+                });
+            }
+
+            function updateLogisticsCounters(cat, change) {
+                const totalBadge = document.getElementById("tabCount-logistics");
+                const allCatBadge = document.getElementById("catCount-termsAll");
+                const catBadge = document.getElementById(`catCount-${cat}`);
+                const statLogistics = document.getElementById("statLogistics");
+
+                if (totalBadge) {
+                    const cur = parseInt(totalBadge.textContent) || 0;
+                    totalBadge.textContent = Math.max(0, cur + change);
+                }
+                if (allCatBadge) {
+                    const cur = parseInt(allCatBadge.textContent) || 0;
+                    allCatBadge.textContent = Math.max(0, cur + change);
+                }
+                if (catBadge) {
+                    const cur = parseInt(catBadge.textContent) || 0;
+                    catBadge.textContent = Math.max(0, cur + change);
+                }
+                if (statLogistics) {
+                    const cur = parseInt(statLogistics.textContent) || 0;
+                    statLogistics.textContent = Math.max(0, cur + change);
+                }
+            }
+
+            // ========================================================
+            // UNIVERSAL AJAX FORM HANDLER
+            // ========================================================
+            function wireAjaxMasterDataForm(formId, onCreatedCallback) {
+                const form = document.getElementById(formId);
+                if (!form) return;
+
+                form.addEventListener("submit", function (e) {
+                    e.preventDefault();
+                    const submitBtn = form.querySelector('button[type="submit"]');
+                    if (submitBtn) submitBtn.disabled = true;
+
+                    const formData = new FormData(form);
+                    fetch(form.action || window.location.href, {
+                        method: "POST",
+                        body: formData,
+                        headers: { "X-Requested-With": "XMLHttpRequest" }
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (submitBtn) submitBtn.disabled = false;
+                        if (data.success) {
+                            if (typeof showToast === "function") showToast("Master Data", data.message);
+                            if (onCreatedCallback) onCreatedCallback(data);
+                            form.reset();
+                        } else {
+                            alert(data.message || "Failed to save record.");
+                        }
+                    })
+                    .catch(err => {
+                        if (submitBtn) submitBtn.disabled = false;
+                        console.error(err);
+                    });
+                });
+            }
+
+            // 1. Medicines Form AJAX
+            wireAjaxMasterDataForm("medicineForm", function(res) {
+                const d = res.data;
+                const tbody = document.querySelector("#medicinesTable tbody");
+                const countLabel = document.getElementById("medicineCountLabel");
+                if (countLabel && res.tabCount !== undefined) {
+                    countLabel.textContent = `Showing ${res.tabCount} of ${res.tabCount} clinical formulations`;
+                }
+                const medTabCount = document.getElementById("tabCount-medicines");
+                if (medTabCount && res.tabCount !== undefined) medTabCount.textContent = res.tabCount;
+                const statMedicines = document.getElementById("statMedicines");
+                if (statMedicines && res.tabCount !== undefined) statMedicines.textContent = res.tabCount;
+
+                const row = document.createElement("tr");
+                row.className = "medicine-row bg-success-subtle";
+                row.setAttribute("data-name", d.name.toLowerCase());
+                row.setAttribute("data-brand", d.brandName.toLowerCase());
+                row.setAttribute("data-generic", d.genericName.toLowerCase());
+                row.setAttribute("data-category", d.categoryName.toLowerCase());
+                row.setAttribute("data-safety", d.isControlled ? "ctrl" : (d.isPrescription ? "rx" : "otc"));
+                row.setAttribute("data-stock", "0");
+                row.innerHTML = `
+                    <td>
+                        <div class="fw-bold text-dark">${d.name}</div>
+                        <div class="text-muted small">
+                            <span class="badge bg-light text-dark border">${d.dosageForm}</span>
+                            ${d.strength ? `<span class="badge bg-secondary-subtle text-secondary">${d.strength}</span>` : ""}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold text-primary">${d.brandName}</div>
+                        <div class="text-muted small">${d.genericName}</div>
+                    </td>
+                    <td><span class="badge bg-info-subtle text-dark border border-info-subtle">${d.categoryName}</span></td>
+                    <td><span class="text-truncate d-inline-block" style="max-width: 140px;">${d.manufacturerName}</span></td>
+                    <td class="text-center"><span class="badge bg-danger-subtle text-danger border border-danger-subtle">0 units</span></td>
+                    <td class="text-center">
+                        ${d.isPrescription ? '<span class="badge bg-danger-subtle text-danger border border-danger-subtle me-1">Rx</span>' : ''}
+                        ${d.isControlled ? '<span class="badge bg-warning-subtle text-warning border border-warning-subtle">Ctrl</span>' : ''}
+                        ${!d.isPrescription && !d.isControlled ? '<span class="badge bg-success-subtle text-success">OTC</span>' : ''}
+                    </td>
+                `;
+                tbody.prepend(row);
+                setTimeout(() => row.classList.remove("bg-success-subtle"), 1500);
+            });
+
+            // 2. Brand Form AJAX
+            wireAjaxMasterDataForm("brandDynamicForm", function(res) {
+                const d = res.data;
+                updateMedMasterCounters("brand", 1);
+                const tbody = document.querySelector("#medMasterTable tbody");
+                const row = document.createElement("tr");
+                row.className = "med-record-row bg-success-subtle";
+                row.setAttribute("data-type", "brand");
+                row.setAttribute("data-id", d.id);
+                row.innerHTML = `
+                    <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle"><span class="material-symbols-outlined fs-6 me-1 align-middle">verified</span> Brand</span></td>
+                    <td class="fw-bold text-dark">${d.name}</td>
+                    <td class="text-muted">Mfg: ${d.manufacturerName || 'None'} | -</td>
+                    <td class="text-center"><span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span></td>
+                    <td class="text-end pe-3">
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-record" data-handler="DeleteBrand" data-id="${d.id}" data-name="${d.name}" data-type="brand" title="Delete Brand"><span class="material-symbols-outlined fs-6 align-middle">delete</span></button>
+                    </td>
+                `;
+                tbody.prepend(row);
+                if (medBrandSelect) medBrandSelect.add(new Option(d.name, d.id));
+                setTimeout(() => row.classList.remove("bg-success-subtle"), 1500);
+            });
+
+            // 3. Generic Form AJAX
+            wireAjaxMasterDataForm("genericDynamicForm", function(res) {
+                const d = res.data;
+                updateMedMasterCounters("generic", 1);
+                const tbody = document.querySelector("#medMasterTable tbody");
+                const row = document.createElement("tr");
+                row.className = "med-record-row bg-success-subtle";
+                row.setAttribute("data-type", "generic");
+                row.setAttribute("data-id", d.id);
+                row.innerHTML = `
+                    <td><span class="badge bg-success-subtle text-success border border-success-subtle"><span class="material-symbols-outlined fs-6 me-1 align-middle">science</span> Generic</span></td>
+                    <td class="fw-bold text-dark">${d.name}</td>
+                    <td class="text-muted">${d.scientificName || '-'} | ${d.theraClass || '-'} ${d.atcCode ? `[${d.atcCode}]` : ''}</td>
+                    <td class="text-center"><span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span></td>
+                    <td class="text-end pe-3">
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-record" data-handler="DeleteGeneric" data-id="${d.id}" data-name="${d.name}" data-type="generic" title="Delete Generic"><span class="material-symbols-outlined fs-6 align-middle">delete</span></button>
+                    </td>
+                `;
+                tbody.prepend(row);
+                if (medGenericSelect) medGenericSelect.add(new Option(d.name, d.id));
+                setTimeout(() => row.classList.remove("bg-success-subtle"), 1500);
+            });
+
+            // 4. Category Form AJAX
+            wireAjaxMasterDataForm("categoryDynamicForm", function(res) {
+                const d = res.data;
+                updateMedMasterCounters("category", 1);
+                const tbody = document.querySelector("#medMasterTable tbody");
+                const row = document.createElement("tr");
+                row.className = "med-record-row bg-success-subtle";
+                row.setAttribute("data-type", "category");
+                row.setAttribute("data-id", d.id);
+                row.innerHTML = `
+                    <td><span class="badge bg-info-subtle text-dark border border-info-subtle"><span class="material-symbols-outlined fs-6 me-1 align-middle">category</span> Category</span></td>
+                    <td class="fw-bold text-dark">${d.name}</td>
+                    <td class="text-muted">${d.description || '-'}</td>
+                    <td class="text-center"><span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span></td>
+                    <td class="text-end pe-3">
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-record" data-handler="DeleteCategory" data-id="${d.id}" data-name="${d.name}" data-type="category" title="Delete Category"><span class="material-symbols-outlined fs-6 align-middle">delete</span></button>
+                    </td>
+                `;
+                tbody.prepend(row);
+                const catSelect = document.getElementById("medCategorySelect");
+                if (catSelect) catSelect.add(new Option(d.name, d.id));
+                setTimeout(() => row.classList.remove("bg-success-subtle"), 1500);
+            });
+
+            // 5. Manufacturer Form AJAX
+            wireAjaxMasterDataForm("mfgDynamicForm", function(res) {
+                const d = res.data;
+                updateMedMasterCounters("manufacturer", 1);
+                const tbody = document.querySelector("#medMasterTable tbody");
+                const row = document.createElement("tr");
+                row.className = "med-record-row bg-success-subtle";
+                row.setAttribute("data-type", "manufacturer");
+                row.setAttribute("data-id", d.id);
+                row.innerHTML = `
+                    <td><span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle"><span class="material-symbols-outlined fs-6 me-1 align-middle">factory</span> Manufacturer</span></td>
+                    <td class="fw-bold text-dark">${d.name}</td>
+                    <td class="text-muted">Lic: ${d.license || '-'} | ${d.country || '-'}</td>
+                    <td class="text-center"><span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span></td>
+                    <td class="text-end pe-3">
+                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-record" data-handler="DeleteManufacturer" data-id="${d.id}" data-name="${d.name}" data-type="manufacturer" title="Delete Manufacturer"><span class="material-symbols-outlined fs-6 align-middle">delete</span></button>
+                    </td>
+                `;
+                tbody.prepend(row);
+                const medMfg = document.getElementById("medManufacturerSelect");
+                if (medMfg) medMfg.add(new Option(d.name, d.id));
+                const brandMfg = document.getElementById("brandMfgSelect");
+                if (brandMfg) brandMfg.add(new Option(d.name, d.id));
+                setTimeout(() => row.classList.remove("bg-success-subtle"), 1500);
+            });
+
+            // 6. Logistics Terms Form AJAX
+            wireAjaxMasterDataForm("termsForm", function(res) {
+                const d = res.data;
+                updateLogisticsCounters(d.cat, 1);
+                const badgeClass = d.cat === 'ShippingMethod' ? 'bg-info-subtle text-info border border-info-subtle' :
+                                   d.cat === 'StorageTemperatureClass' ? 'bg-primary-subtle text-primary border border-primary-subtle' :
+                                   d.cat === 'FreightTerm' ? 'bg-secondary-subtle text-secondary border' :
+                                   d.cat === 'PaymentTerm' ? 'bg-success-subtle text-success border border-success-subtle' :
+                                   'bg-warning-subtle text-warning-emphasis border border-warning-subtle';
+                const icon = d.cat === 'ShippingMethod' ? 'local_shipping' :
+                             d.cat === 'StorageTemperatureClass' ? 'ac_unit' :
+                             d.cat === 'FreightTerm' ? 'inventory_2' :
+                             d.cat === 'PaymentTerm' ? 'credit_card' : 'account_balance';
+                const tbody = document.querySelector("#procurementTermsTable tbody");
+                const row = document.createElement("tr");
+                row.className = "term-row bg-success-subtle";
+                row.setAttribute("data-id", d.id);
+                row.setAttribute("data-cat", d.cat);
+                row.setAttribute("data-order", d.order);
+                row.innerHTML = `
+                    <td>
+                        <span class="badge ${badgeClass} d-inline-flex align-items-center">
+                            <span class="material-symbols-outlined fs-6 me-1">${icon}</span> ${d.cat}
+                        </span>
+                    </td>
+                    <td class="fw-bold text-dark term-name">${d.name}</td>
+                    <td class="text-muted">${d.description || '-'}</td>
+                    <td class="text-center" style="width: 90px;">
+                        <input type="number" 
+                               class="form-control form-control-sm text-center font-data-mono fw-bold term-order-input border shadow-none" 
+                               data-id="${d.id}" 
+                               data-cat="${d.cat}" 
+                               data-original="${d.order}" 
+                               value="${d.order}" 
+                               min="1" />
+                    </td>
+                    <td class="text-center"><span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span></td>
+                    <td class="text-end pe-3">
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <button type="button" class="btn btn-sm btn-light border rounded-circle p-1 btn-move-term" data-id="${d.id}" data-direction="up" title="Move Up"><span class="material-symbols-outlined fs-6 align-middle">keyboard_arrow_up</span></button>
+                            <button type="button" class="btn btn-sm btn-light border rounded-circle p-1 btn-move-term" data-id="${d.id}" data-direction="down" title="Move Down"><span class="material-symbols-outlined fs-6 align-middle">keyboard_arrow_down</span></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1 btn-toggle-term" data-id="${d.id}" title="Toggle active status"><span class="material-symbols-outlined fs-6 align-middle">toggle_on</span></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 btn-delete-term" data-id="${d.id}" data-name="${d.name}" title="Delete Term"><span class="material-symbols-outlined fs-6 align-middle">delete</span></button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+                const newInp = row.querySelector(".term-order-input");
+                if (newInp) wireOrderInput(newInp);
+                updateLogisticsAutoPosition();
+                setTimeout(() => row.classList.remove("bg-success-subtle"), 1500);
+            });
+
+            // 7. Suppliers Form AJAX
+            wireAjaxMasterDataForm("supplierForm", function(res) {
+                const d = res.data;
+                const supTabCount = document.getElementById("tabCount-suppliers");
+                if (supTabCount && res.tabCount !== undefined) supTabCount.textContent = res.tabCount;
+                const supBadge = document.getElementById("suppliersHeaderBadge");
+                if (supBadge && res.tabCount !== undefined) supBadge.textContent = `${res.tabCount} Suppliers`;
+                const statSuppliers = document.getElementById("statSuppliers");
+                if (statSuppliers && res.tabCount !== undefined) statSuppliers.textContent = res.tabCount;
+
+                const tbody = document.querySelector("#suppliersTable tbody");
+                const row = document.createElement("tr");
+                row.className = "bg-success-subtle";
+                row.innerHTML = `
+                    <td class="text-muted font-data-mono">#${d.id}</td>
+                    <td class="fw-bold text-dark">${d.name}</td>
+                    <td class="font-data-mono text-secondary">${d.taxId}</td>
+                    <td class="font-data-mono">${d.license}</td>
+                    <td>
+                        ${d.email ? `<div><span class="material-symbols-outlined fs-6 align-middle me-1">email</span>${d.email}</div>` : ''}
+                        ${d.phone ? `<div><span class="material-symbols-outlined fs-6 align-middle me-1">call</span>${d.phone}</div>` : ''}
+                    </td>
+                    <td><span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span></td>
+                `;
+                tbody.prepend(row);
+                setTimeout(() => row.classList.remove("bg-success-subtle"), 1500);
             });
         });
     </script>

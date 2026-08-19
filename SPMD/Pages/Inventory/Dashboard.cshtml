@@ -1,191 +1,736 @@
 @page
+@using SPMD.Models
 @model SPMD.Pages.Inventory.DashboardModel
 @{
-  ViewData["Title"] = "Inventory Precision";
-  var isPharmacist = User.IsInRole("Pharmacist") || User.IsInRole("Admin");
+    ViewData["Title"] = "Inventory & Batch Lifecycle Management";
+    var isPharmacist = User.IsInRole("Pharmacist") || User.IsInRole("Admin") || User.IsInRole("SuperAdmin");
 }
 
-<div class="container mt-4 mb-5">
-  <div class="row align-items-center mb-5 animate__animated animate__fadeIn">
-    <div class="col-md-7">
-      <div class="d-flex align-items-center mb-2">
-        <div class="bg-primary p-2 rounded-lg me-3">
-          <span class="material-symbols-outlined text-white fs-3">inventory_2</span>
-        </div>
-        <h1 class="display-5 fw-bold text-primary mb-0">Pharmacy Inventory</h1>
-      </div>
-      <p class="text-secondary fs-5 mb-0">Intelligent stock tracking and batch lifecycle management.</p>
-    </div>
-    <div class="col-md-5">
-      @if (isPharmacist)
-      {
-        <div class="row g-3">
-          <div class="col-6">
-            <a asp-page="/Pharmacist/MasterData/Index"
-                    class="btn btn-outline-primary w-100 h-100 rounded-xl shadow-sm d-flex flex-column align-items-center justify-content-center py-3 hover-lift text-decoration-none">
-              <span class="material-symbols-outlined mb-2 fs-3">database</span>
-              <span class="fw-bold text-uppercase small tracking-wider">Master Data</span>
-            </a>
-          </div>
-          <div class="col-6">
-            <a asp-page="/Pharmacist/MasterData/Demand"
-                    class="btn btn-primary w-100 h-100 rounded-xl shadow-md d-flex flex-column align-items-center justify-content-center py-3 hover-lift text-decoration-none">
-              <span class="material-symbols-outlined mb-2 fs-3">shopping_cart</span>
-              <span class="fw-bold text-uppercase small tracking-wider">Procurement</span>
-            </a>
-          </div>
-        </div>
-      }
-      else
-      {
-        <button type="button"
-                class="btn btn-outline-primary btn-lg w-100 rounded-pill px-4 shadow-sm d-inline-flex align-items-center justify-content-center py-3"
-                data-bs-toggle="modal" data-bs-target="#requestMedicineModal">
-          <span class="material-symbols-outlined me-2">emergency</span>
-          Request Medication
-        </button>
-      }
-    </div>
-  </div>
-
-  <div class="row mb-5">
-    <div class="col-12">
-      <div class="search-container card border-0 shadow-sm p-3 rounded-xl bg-white border border-outline-variant">
-        <form method="get" class="row g-3 align-items-center">
-          <div class="col-md-10">
-            <div class="input-group">
-              <span class="input-group-text bg-transparent border-0 ps-3">
-                <span class="material-symbols-outlined text-secondary">filter_list</span>
-              </span>
-              <input type="text" name="searchTerm" value="@Model.SearchTerm"
-                     class="form-control border-0 bg-transparent fs-5"
-                     placeholder="Filter inventory by medicine name or compound..." />
-            </div>
-          </div>
-          <div class="col-md-2">
-            <button type="submit" class="btn btn-secondary w-100 rounded-pill fw-bold">Apply Filter</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <div class="row">
-    @foreach (var med in Model.Medicines)
-    {
-      var totalStock = med.Batches.Sum(b => b.QuantityAvailable);
-      var isLowStock = totalStock <= med.StockThreshold;
-
-      <div class="col-12 mb-5 animate__animated animate__fadeInUp">
-        <div class="card shadow-sm border-0 rounded-xl overflow-hidden bg-white">
-          <div class="card-header bg-surface-container-low border-bottom p-4">
-            <div class="d-flex justify-content-between align-items-center">
-              <div class="d-flex align-items-center">
-                <div class="bg-white p-2 rounded-lg border border-outline-variant me-3 shadow-sm">
-                  <span class="material-symbols-outlined text-primary">medication</span>
+<div class="container-fluid px-lg-5 mt-4 mb-5">
+    <!-- Header -->
+    <div class="row align-items-center mb-4 animate__animated animate__fadeIn">
+        <div class="col-md-6">
+            <div class="d-flex align-items-center mb-2">
+                <div class="bg-primary text-white p-3 rounded-4 shadow-sm me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <span class="material-symbols-outlined fs-2">inventory_2</span>
                 </div>
                 <div>
-                  <h4 class="mb-0 text-primary fw-bold">@med.MedicineName</h4>
-                  <span class="text-secondary small uppercase fw-semibold tracking-wider">Manufacturer: @(med.Brand?.Name ??
-                     "Generic")</span>
-                  </div>
+                    <h1 class="h3 fw-bold text-dark mb-0">Pharmacy Inventory & Batches</h1>
+                    <p class="text-secondary small mb-0">Automated FEFO tracking, financial profit & loss valuation, and archive lifecycle.</p>
                 </div>
-                <div class="text-end">
-                  <div class="small text-muted uppercase fw-bold mb-1">Current Inventory Status</div>
-                  <span
-                    class="badge rounded-pill px-3 py-2 @(isLowStock ? "bg-error-container text-error border-error" : "bg-success-container text-success border-success")">
-                    <span class="material-symbols-outlined fs-6 me-1 align-middle">@(isLowStock ? "warning" :
-                               "check_circle")</span>
-                      @totalStock Units Available
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <div class="card-body p-0">
-                <div class="table-responsive">
-                  <table class="table table-hover mb-0 align-middle">
-                    <thead
-                      class="bg-surface-container-lowest small uppercase text-on-surface-variant fw-bold tracking-tighter">
-                      <tr>
-                        <th class="ps-4 py-3">Batch Identifier</th>
-                        <th class="py-3">Quantity</th>
-                        <th class="py-3">Expiration Date</th>
-                        <th class="py-3">Fulfillment Status</th>
-                        @if (isPharmacist)
-                        {
-                          <th class="pe-4 py-3 text-end">Administrative Actions</th>
-                        }
-                      </tr>
-                    </thead>
-                    <tbody class="font-data-mono">
-                      @foreach (var batch in med.Batches.OrderBy(b => b.ExpiryDate))
-                      {
-                        var isExpired = batch.ExpiryDate <= DateTime.UtcNow;
-                        var isSoon = batch.ExpiryDate <= DateTime.UtcNow.AddDays(30) && !isExpired;
-
-                        <tr class="@(isExpired ? "bg-error-container/5" : (isSoon ? "bg-warning-container/5" : ""))">
-                          <td class="ps-4">
-                            <span
-                            class="bg-surface-container-low px-2 py-1 rounded border border-outline-variant small fw-bold">@batch.SystemBatchNumber</span>
-                          </td>
-                          <td class="fw-bold @(batch.QuantityAvailable == 0 ? "text-muted" : "text-on-surface")">
-                            @batch.QuantityAvailable
-                          </td>
-                          <td
-                            class="@(isExpired ? "text-error fw-bold" : (isSoon ? "text-warning-dark fw-bold" : "text-on-surface"))">
-                            @batch.ExpiryDate.ToString("MMM dd, yyyy")
-                          </td>
-                          <td>
-                            @if (isExpired)
-                            {
-                              <span class="badge bg-error-container text-on-error-container border-error small">EXPIRED</span>
-                            }
-                            else if (isSoon)
-                            {
-                              <span class="badge bg-warning-container text-on-warning-container border-warning small">EXPIRING
-                                SOON</span>
-                              } else if (batch.QuantityAvailable == 0)
-                              {
-                                <span class="badge bg-surface-container-high text-secondary border small">DEPLETED / RETIRED</span>
-                              }
-                              else
-                              {
-                                <span
-                                class="badge bg-success-container text-on-success-container border-success small">ACTIVE</span>
-                              }
-                            </td>
-                            @if (isPharmacist)
-                            {
-                              <td class="pe-4 text-end">
-                                @if (batch.QuantityAvailable > 0)
-                                {
-                                  <form method="post" asp-page-handler="RetireBatch" asp-route-batchId="@batch.MedicineBatchId"
-                                        class="d-inline"
-                                        onsubmit="return confirm('Retiring this batch will set its quantity to zero. Proceed with clinical decommissioning?')">
-                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
-                                      <span class="material-symbols-outlined fs-6 align-middle me-1">inventory_2</span>
-                                      Retire
-                                    </button>
-                                  </form>
-                                }
-                                else
-                                {
-                                  <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" disabled>
-                                    <span class="material-symbols-outlined fs-6 align-middle me-1">archive</span>
-                                    Archived
-                                  </button>
-                                }
-                              </td>
-                            }
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
             </div>
-          }
         </div>
-      </div>
+        <div class="col-md-6 text-md-end">
+            @if (isPharmacist)
+            {
+                <div class="d-inline-flex flex-wrap gap-2 justify-content-md-end">
+                    <a asp-page="/Pharmacist/StockFlow" class="btn btn-outline-info px-3 py-2 rounded-pill fw-bold shadow-sm text-dark d-inline-flex align-items-center">
+                        <span class="material-symbols-outlined fs-6 me-1 text-primary">swap_vert</span> Stock Flow & Capital
+                    </a>
+                    <a asp-page="/Pharmacist/MasterData/Demand" class="btn btn-primary px-3 py-2 rounded-pill fw-medium shadow-sm d-inline-flex align-items-center">
+                        <span class="material-symbols-outlined fs-6 me-1">shopping_cart_checkout</span> Procurement
+                    </a>
+                </div>
+            }
+            else
+            {
+                <button type="button" class="btn btn-outline-primary px-4 py-2 rounded-pill fw-medium shadow-sm" data-bs-toggle="modal" data-bs-target="#requestMedicineModal">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">emergency</span> Request Medication
+                </button>
+            }
+        </div>
+    </div>
 
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-4 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+            <span class="material-symbols-outlined text-success fs-4 me-2">check_circle</span>
+            <div>@TempData["SuccessMessage"]</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 border-0 shadow-sm d-flex align-items-center mb-4" role="alert">
+            <span class="material-symbols-outlined text-danger fs-4 me-2">error</span>
+            <div>@TempData["ErrorMessage"]</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Quick KPI Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-xl col-md-4 col-sm-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-primary">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-semibold">Medications</span>
+                        <h3 class="fw-bold text-dark mb-0 mt-1">@Model.TotalMedicinesCount</h3>
+                        <span class="small text-muted">Active Formulations</span>
+                    </div>
+                    <div class="bg-primary-subtle text-primary p-3 rounded-3">
+                        <span class="material-symbols-outlined fs-3">medication</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl col-md-4 col-sm-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-info">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-semibold">Active Batches</span>
+                        <h3 class="fw-bold text-dark mb-0 mt-1">@Model.TotalBatchesCount</h3>
+                        <span class="small text-muted">@Model.TotalStockUnits Units On Hand</span>
+                    </div>
+                    <div class="bg-info-subtle text-info p-3 rounded-3">
+                        <span class="material-symbols-outlined fs-3">dynamic_form</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl col-md-4 col-sm-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-warning">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-semibold">Expiring (30 Days)</span>
+                        <h3 class="fw-bold text-warning mb-0 mt-1">@Model.ExpiringSoonCount</h3>
+                        <a asp-page="./Dashboard" asp-route-statusFilter="expiring_soon" class="small text-decoration-none fw-bold text-warning">Filter &rarr;</a>
+                    </div>
+                    <div class="bg-warning-subtle text-warning p-3 rounded-3">
+                        <span class="material-symbols-outlined fs-3">schedule</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl col-md-4 col-sm-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-danger">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-semibold">Expired (Loss)</span>
+                        <h3 class="fw-bold text-danger mb-0 mt-1">@Model.ExpiredCount</h3>
+                        <span class="small text-danger fw-bold">-Rs. @Model.TotalExpiredLoss.ToString("N0")</span>
+                    </div>
+                    <div class="bg-danger-subtle text-danger p-3 rounded-3">
+                        <span class="material-symbols-outlined fs-3">trending_down</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl col-md-4 col-sm-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-secondary">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-semibold">Archived Batches</span>
+                        <h3 class="fw-bold text-secondary mb-0 mt-1">@Model.ArchivedBatchesCount</h3>
+                        <a asp-page="./Dashboard" asp-route-statusFilter="archived" class="small text-decoration-none fw-bold text-secondary">View Archive &rarr;</a>
+                    </div>
+                    <div class="bg-secondary-subtle text-secondary p-3 rounded-3">
+                        <span class="material-symbols-outlined fs-3">archive</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl col-md-4 col-sm-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-success">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-semibold">Sales Realized Profit</span>
+                        <h3 class="fw-bold text-success mb-0 mt-1 font-data-mono">+Rs. @Model.TotalRealizedProfit.ToString("N0")</h3>
+                        <span class="small text-muted">@Model.TotalUnitsSold Units Dispensed</span>
+                    </div>
+                    <div class="bg-success-subtle text-success p-3 rounded-3">
+                        <span class="material-symbols-outlined fs-3">trending_up</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profit & Loss Balance Banner -->
+    <div class="card border-0 rounded-4 shadow-sm p-3 bg-white mb-4 border-top border-3 @(Model.NetProfitAndLoss >= 0 ? "border-success" : "border-danger")">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-center">
+                <div class="p-2 rounded-3 me-3 @(Model.NetProfitAndLoss >= 0 ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                    <span class="material-symbols-outlined fs-4">@(Model.NetProfitAndLoss >= 0 ? "account_balance" : "warning")</span>
+                </div>
+                <div>
+                    <h6 class="mb-0 fw-bold text-dark">Pharmacy Financial Lifecycle P&L</h6>
+                    <span class="small text-muted">Real-time accounting of realized sales margins vs expired stock losses.</span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-4">
+                <div>
+                    <span class="small text-muted text-uppercase fw-semibold d-block">Realized Sales Profit</span>
+                    <span class="font-data-mono fw-bold text-success fs-6">+Rs. @Model.TotalRealizedProfit.ToString("N2")</span>
+                </div>
+                <div class="border-start ps-4">
+                    <span class="small text-muted text-uppercase fw-semibold d-block">Expired Stock Loss</span>
+                    <span class="font-data-mono fw-bold text-danger fs-6">-Rs. @Model.TotalExpiredLoss.ToString("N2")</span>
+                </div>
+                <div class="border-start ps-4">
+                    <span class="small text-muted text-uppercase fw-semibold d-block">Net Realized P&L</span>
+                    <span class="font-data-mono fw-bold fs-5 @(Model.NetProfitAndLoss >= 0 ? "text-success" : "text-danger")">
+                        @(Model.NetProfitAndLoss >= 0 ? "+" : "")Rs. @Model.NetProfitAndLoss.ToString("N2")
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search & Dropdown Filter Toolbar -->
+    <div class="card border-0 shadow-sm p-3 rounded-4 bg-white mb-4">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-lg-6 col-md-12">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-0 ps-3">
+                        <span class="material-symbols-outlined text-secondary">search</span>
+                    </span>
+                    <input type="text" name="searchTerm" value="@Model.SearchTerm" class="form-control border-0 bg-transparent" placeholder="Search by medicine name, code (M-001), brand, or batch ID..." />
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-8">
+                <div class="d-flex align-items-center gap-2">
+                    <label class="small text-muted fw-bold text-uppercase mb-0 text-nowrap d-flex align-items-center">
+                        <span class="material-symbols-outlined fs-6 me-1 text-primary">filter_alt</span> Filter:
+                    </label>
+                    <select name="statusFilter" class="form-select rounded-pill px-3 py-2 fw-medium border shadow-sm" onchange="this.form.submit()">
+                        <!option value="all" @(Model.StatusFilter == "all" ? "selected" : "")>All Active Inventory</!option>
+                        <!option value="in_stock" @(Model.StatusFilter == "in_stock" ? "selected" : "")>In Stock (&gt; 0 Units)</!option>
+                        <!option value="low_stock" @(Model.StatusFilter == "low_stock" ? "selected" : "")>Low Stock (&le; Reorder Level)</!option>
+                        <!option value="expiring_soon" @(Model.StatusFilter == "expiring_soon" ? "selected" : "")>Expiring Soon (Next 30 Days)</!option>
+                        <!option value="expired" @(Model.StatusFilter == "expired" ? "selected" : "")>Expired Batches (Loss Write-Off)</!option>
+                        <!option value="out_of_stock" @(Model.StatusFilter == "out_of_stock" ? "selected" : "")>Out of Stock (0 Units Available)</!option>
+                        <!option value="archived" @(Model.StatusFilter == "archived" ? "selected" : "")>Archived (Sold Out & Expired Loss)</!option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-lg-2 col-md-4 text-end">
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold">Search</button>
+                    @if (!string.IsNullOrEmpty(Model.SearchTerm) || Model.StatusFilter != "all")
+                    {
+                        <a asp-page="./Dashboard" class="btn btn-outline-secondary rounded-pill px-3" title="Reset Filters">
+                            <span class="material-symbols-outlined fs-6 align-middle">restart_alt</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Medicines with Batch Details Breakdown -->
+    <div class="row g-4">
+        @if (Model.Medicines.Any())
+        {
+            @foreach (var med in Model.Medicines)
+            {
+                var isArchiveView = (Model.StatusFilter == "archived");
+                
+                // If viewing archive, show archived/exhausted/expired loss batches. Otherwise, show active batches.
+                var displayedBatches = isArchiveView 
+                    ? med.Batches.Where(b => b.IsArchived).OrderByDescending(b => b.ReceivedAt).ToList()
+                    : med.Batches.Where(b => !b.IsArchived).OrderBy(b => b.ExpiryDate).ToList();
+
+                var validUnexpiredBatches = med.Batches.Where(b => b.ExpiryDate > DateTime.UtcNow && b.QuantityAvailable > 0 && !b.IsArchived && b.Status != BatchStatus.Expired && b.Status != BatchStatus.Exhausted && b.Status != BatchStatus.Quarantined && b.Status != BatchStatus.Recalled).OrderBy(b => b.ExpiryDate).ToList();
+                var totalStock = validUnexpiredBatches.Sum(b => b.QuantityAvailable);
+                var isLowStock = totalStock <= med.StockThreshold && totalStock > 0;
+                var isOut = totalStock == 0;
+                var fastestExpiringBatch = validUnexpiredBatches.FirstOrDefault();
+
+                <div class="col-12 animate__animated animate__fadeInUp">
+                    <div class="card shadow-sm border-0 rounded-4 overflow-hidden bg-white mb-3">
+                        <!-- Medicine Header -->
+                        <div class="card-header bg-surface-container-low border-bottom p-3 px-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary text-white p-2 rounded-3 me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                        <span class="material-symbols-outlined fs-5">medication</span>
+                                    </div>
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <h5 class="mb-0 text-dark fw-bold">@med.MedicineName</h5>
+                                            <span class="badge bg-primary text-white font-data-mono px-2">@med.MedicineCode</span>
+                                            @if (!string.IsNullOrEmpty(med.DosageForm))
+                                            {
+                                                <span class="badge bg-light text-dark border">@med.DosageForm</span>
+                                            }
+                                            @if (!string.IsNullOrEmpty(med.Strength))
+                                            {
+                                                <span class="badge bg-secondary-subtle text-secondary">@med.Strength</span>
+                                            }
+                                        </div>
+                                        <div class="text-secondary small mt-1">
+                                            <span><strong>Brand:</strong> @(med.Brand?.Name ?? "Generic")</span>
+                                            <span class="mx-2">&bull;</span>
+                                            <span><strong>Generic:</strong> @(med.GenericName?.Name ?? "-")</span>
+                                            <span class="mx-2">&bull;</span>
+                                            <span><strong>Category:</strong> @(med.Category?.Name ?? "General")</span>
+                                            @if (med.Manufacturer != null)
+                                            {
+                                                <span class="mx-2">&bull;</span>
+                                                <span><strong>Lab:</strong> @med.Manufacturer.Name</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-end d-flex align-items-center gap-3">
+                                    @if (fastestExpiringBatch != null && !isArchiveView)
+                                    {
+                                        <div class="text-start d-none d-md-block p-2 bg-white rounded-3 border shadow-sm">
+                                            <div class="small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">Active Dispensing (FEFO)</div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="font-data-mono small fw-bold text-primary">@fastestExpiringBatch.SystemBatchNumber</span>
+                                                <span class="font-data-mono small text-dark fw-bold">Rs. @((fastestExpiringBatch.SellingPrice ?? fastestExpiringBatch.UnitCost).ToString("N2"))</span>
+                                            </div>
+                                        </div>
+                                    }
+                                    <div class="d-flex align-items-center gap-2">
+                                        @if (isArchiveView)
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary border px-3 py-2 fs-6 rounded-pill">
+                                                <span class="material-symbols-outlined fs-6 align-middle me-1">archive</span> @displayedBatches.Count Archived Batches
+                                            </span>
+                                        }
+                                        else if (isOut)
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2 fs-6 rounded-pill">
+                                                <span class="material-symbols-outlined fs-6 align-middle me-1">error</span> Out of Stock
+                                            </span>
+                                            @if (isPharmacist)
+                                            {
+                                                <a asp-page="/Pharmacist/MasterData/Demand" asp-route-medicineId="@med.MedicineId" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold">
+                                                    <span class="material-symbols-outlined fs-6 align-middle">add_shopping_cart</span> Reorder
+                                                </a>
+                                            }
+                                        }
+                                        else if (isLowStock)
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-3 py-2 fs-6 rounded-pill">
+                                                <span class="material-symbols-outlined fs-6 align-middle me-1">warning</span> @totalStock Units (Low)
+                                            </span>
+                                            @if (isPharmacist)
+                                            {
+                                                <a asp-page="/Pharmacist/MasterData/Demand" asp-route-medicineId="@med.MedicineId" class="btn btn-sm btn-outline-warning rounded-pill px-3 fw-bold text-dark">
+                                                    <span class="material-symbols-outlined fs-6 align-middle">add_shopping_cart</span> Reorder
+                                                </a>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2 fs-6 rounded-pill">
+                                                <span class="material-symbols-outlined fs-6 align-middle me-1">check_circle</span> @totalStock Units Active
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Batches Detailed Table -->
+                        <div class="card-body p-0">
+                            @if (displayedBatches.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0 align-middle">
+                                        <thead class="bg-light small uppercase text-muted fw-bold">
+                                            <tr>
+                                                <th class="ps-4 py-3">Batch Code & Lot #</th>
+                                                <th class="py-3">Supplier / Vendor</th>
+                                                <th class="py-3">Stock & Sold Units</th>
+                                                <th class="py-3">Unit Cost & Price</th>
+                                                <th class="py-3">Profit / Loss Realized</th>
+                                                <th class="py-3">Expiration Date</th>
+                                                <th class="py-3 text-center">Lifecycle Status</th>
+                                                <th class="pe-4 py-3 text-end">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="small">
+                                            @foreach (var batch in displayedBatches)
+                                            {
+                                                var isExpired = batch.IsExpired;
+                                                var isSoldOut = batch.IsSoldOut;
+                                                var isSoon = batch.ExpiryDate <= DateTime.UtcNow.AddDays(30) && !isExpired;
+                                                var isNextFEFO = (!batch.IsArchived && !isExpired && fastestExpiringBatch?.MedicineBatchId == batch.MedicineBatchId);
+                                                var stockPercent = batch.InitialQuantity > 0 ? (int)((double)batch.QuantityAvailable / batch.InitialQuantity * 100) : 0;
+
+                                                <tr class="@(isSoldOut ? "bg-success-subtle bg-opacity-10" : (isExpired ? "table-danger" : (isSoon ? "table-warning" : (isNextFEFO ? "bg-primary-subtle bg-opacity-25" : ""))))">
+                                                    <td class="ps-4">
+                                                        <div class="d-flex align-items-center gap-1">
+                                                            <span class="font-data-mono fw-bold text-dark">@batch.SystemBatchNumber</span>
+                                                            @if (isNextFEFO)
+                                                            {
+                                                                <span class="badge bg-primary text-white" style="font-size: 0.65rem;">FEFO 1st</span>
+                                                            }
+                                                        </div>
+                                                        <div class="text-muted small">
+                                                            <span>Lot: </span><code class="text-secondary font-data-mono">@(string.IsNullOrEmpty(batch.ManufacturerBatchNumber) ? "N/A" : batch.ManufacturerBatchNumber)</code>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <div class="fw-semibold text-dark">@(batch.Supplier?.Name ?? "Direct / Primary")</div>
+                                                        <div class="text-muted small">
+                                                            @if (batch.GoodsReceipt != null)
+                                                            {
+                                                                <span class="font-data-mono">@batch.GoodsReceipt.ReceiptNumber</span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span>Direct Stock</span>
+                                                            }
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <div class="fw-bold font-data-mono @(batch.QuantityAvailable == 0 ? "text-muted" : "text-dark")">
+                                                                @batch.QuantityAvailable / @(batch.InitialQuantity > 0 ? batch.InitialQuantity.ToString() : "-") on hand
+                                                            </div>
+                                                        </div>
+                                                        <div class="small text-muted font-data-mono mt-1">
+                                                            Sold: <span class="fw-bold text-primary">@batch.SoldQuantity units</span>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <div class="font-data-mono text-dark fw-bold">
+                                                            Rs. @((batch.SellingPrice ?? batch.UnitCost).ToString("N2")) <span class="text-muted fw-normal small">price</span>
+                                                        </div>
+                                                        <div class="text-muted small font-data-mono">
+                                                            Rs. @batch.UnitCost.ToString("N2") cost
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        @if (batch.SoldQuantity > 0)
+                                                        {
+                                                            <div class="font-data-mono text-success fw-bold">
+                                                                +Rs. @batch.RealizedProfit.ToString("N2") <span class="small fw-normal text-muted">profit</span>
+                                                            </div>
+                                                        }
+                                                        @if (isExpired && batch.ExpiredLoss > 0)
+                                                        {
+                                                            <div class="font-data-mono text-danger fw-bold">
+                                                                -Rs. @batch.ExpiredLoss.ToString("N2") <span class="small fw-normal text-danger">loss</span>
+                                                            </div>
+                                                        }
+                                                        @if (batch.SoldQuantity == 0 && (!isExpired || batch.ExpiredLoss == 0))
+                                                        {
+                                                            <span class="text-muted font-data-mono small">Pending Sale</span>
+                                                        }
+                                                    </td>
+                                                    <td>
+                                                        <div class="@(isExpired ? "text-danger fw-bold" : (isSoon ? "text-warning fw-bold" : "text-dark"))">
+                                                            <span class="material-symbols-outlined fs-6 align-middle me-1">event</span>@batch.ExpiryDate.ToString("MMM dd, yyyy")
+                                                        </div>
+                                                        <div class="text-muted small">
+                                                            Mfg: @(batch.ManufacturingDate.HasValue ? batch.ManufacturingDate.Value.ToString("MMM yyyy") : "N/A")
+                                                        </div>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        @if (isSoldOut)
+                                                        {
+                                                            <span class="badge bg-success text-white border">
+                                                                <span class="material-symbols-outlined fs-6 align-middle me-1">done_all</span> SOLD OUT (PROFIT)
+                                                            </span>
+                                                        }
+                                                        else if (isExpired)
+                                                        {
+                                                            <span class="badge bg-danger text-white">
+                                                                <span class="material-symbols-outlined fs-6 align-middle me-1">trending_down</span> EXPIRED (LOSS)
+                                                            </span>
+                                                        }
+                                                        else if (batch.Status == BatchStatus.Received)
+                                                        {
+                                                            <span class="badge bg-warning text-dark border border-warning">
+                                                                <span class="material-symbols-outlined fs-6 align-middle me-1">move_to_inbox</span> DOCK / PENDING PUT-AWAY
+                                                            </span>
+                                                        }
+                                                        else if (isSoon)
+                                                        {
+                                                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle">EXPIRING SOON</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-success-subtle text-success border border-success-subtle">ACTIVE</span>
+                                                        }
+                                                    </td>
+                                                    <td class="pe-4 text-end">
+                                                        <button type="button" class="btn btn-outline-info btn-sm rounded-pill px-2 py-1 me-1 btn-view-batch"
+                                                                data-batch-code="@batch.SystemBatchNumber"
+                                                                data-mfg-batch="@(batch.ManufacturerBatchNumber ?? "N/A")"
+                                                                data-med-name="@med.MedicineName"
+                                                                data-med-code="@med.MedicineCode"
+                                                                data-supplier="@(batch.Supplier?.Name ?? "Standard Vendor")"
+                                                                data-supplier-tax="@(batch.Supplier?.TaxId ?? "N/A")"
+                                                                data-qty-avail="@batch.QuantityAvailable"
+                                                                data-qty-init="@batch.InitialQuantity"
+                                                                data-qty-sold="@batch.SoldQuantity"
+                                                                data-cost="@batch.UnitCost.ToString("N2")"
+                                                                data-price="@((batch.SellingPrice ?? batch.UnitCost).ToString("N2"))"
+                                                                data-profit="@batch.RealizedProfit.ToString("N2")"
+                                                                data-loss="@batch.ExpiredLoss.ToString("N2")"
+                                                                data-mfg-date="@(batch.ManufacturingDate?.ToString("MMM dd, yyyy") ?? "N/A")"
+                                                                data-exp-date="@batch.ExpiryDate.ToString("MMM dd, yyyy")"
+                                                                data-location="@(batch.Location ?? "Main Warehouse")"
+                                                                data-received="@batch.ReceivedAt.ToString("MMM dd, yyyy hh:mm tt")"
+                                                                data-grn="@(batch.GoodsReceipt?.ReceiptNumber ?? "Direct Intake")"
+                                                                data-status="@(isSoldOut ? "Sold Out" : (isExpired ? "Expired Loss" : (batch.Status == BatchStatus.Received ? "Staged Dock" : batch.Status.ToString())))">
+                                                            <span class="material-symbols-outlined fs-6 align-middle">visibility</span>
+                                                        </button>
+
+                                                        @if (batch.Status == BatchStatus.Received && !batch.IsArchived)
+                                                        {
+                                                            <a asp-page="/Inventory/Allocate" asp-route-batchId="@batch.MedicineBatchId" class="btn btn-primary btn-sm rounded-pill px-2 py-1 me-1 fw-bold" title="Put-Away / Shelf Allocation">
+                                                                <span class="material-symbols-outlined fs-6 align-middle">shelves</span> Put-Away
+                                                            </a>
+                                                        }
+
+                                                        @if (isPharmacist && !batch.IsArchived)
+                                                        {
+                                                            <form method="post" asp-page-handler="RetireBatch" asp-route-batchId="@batch.MedicineBatchId" class="d-inline" onsubmit="return confirm('Archive / Decommission batch @batch.SystemBatchNumber? It will be moved to the Archived filter.')">
+                                                                <button type="submit" class="btn @(isExpired ? "btn-danger" : "btn-outline-secondary") btn-sm rounded-pill px-2 py-1" title="Archive / Decommission Batch">
+                                                                    <span class="material-symbols-outlined fs-6 align-middle">archive</span> @(isExpired ? "Write-off" : "")
+                                                                </button>
+                                                            </form>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="p-4 text-center text-muted bg-light">
+                                    <span class="material-symbols-outlined fs-2 text-secondary mb-1">inventory</span>
+                                    <p class="mb-0 small">@(isArchiveView ? "No archived batches recorded for this medicine." : "No active inventory batches recorded for this medicine.")</p>
+                                    @if (isPharmacist && !isArchiveView)
+                                    {
+                                        <a asp-page="/Pharmacist/MasterData/Demand" asp-route-medicineId="@med.MedicineId" class="btn btn-link btn-sm text-primary text-decoration-none">
+                                            Create Purchase Order &rarr;
+                                        </a>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12 text-center py-5">
+                <div class="card border-0 bg-white p-5 rounded-4 shadow-sm">
+                    <span class="material-symbols-outlined text-secondary display-4 mb-3">inventory_2</span>
+                    <h4 class="text-dark mb-2">No matching inventory or batch records</h4>
+                    <p class="text-muted mb-3">No records found matching your selected filter or keyword.</p>
+                    <div>
+                        <a asp-page="./Dashboard" class="btn btn-outline-primary rounded-pill px-4">Reset All Filters</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Interactive Batch Audit Details Modal -->
+<div class="modal fade" id="batchDetailsModal" tabindex="-1" aria-labelledby="batchDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header bg-primary text-white p-4">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="batchDetailsModalLabel">
+                        <span class="material-symbols-outlined align-middle me-2">dynamic_form</span> Batch Traceability & P&L Record
+                    </h5>
+                    <p class="small text-white-50 mb-0">Complete physical lifecycle, financial margin, and audit trail</p>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <!-- Medicine Context -->
+                <div class="p-3 bg-light rounded-4 border mb-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="small text-uppercase text-secondary fw-bold">Medication Formulation</span>
+                            <h5 class="text-dark fw-bold mb-0" id="modalMedName">-</h5>
+                        </div>
+                        <div>
+                            <span class="badge bg-primary text-white font-data-mono fs-6" id="modalMedCode">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <!-- Batch Codes -->
+                    <div class="col-md-6">
+                        <div class="card p-3 border rounded-3 h-100">
+                            <span class="text-muted small text-uppercase fw-semibold">System Batch Code (FEFO Tracking)</span>
+                            <h5 class="text-primary fw-bold font-data-mono mt-1 mb-2" id="modalBatchCode">-</h5>
+                            
+                            <span class="text-muted small text-uppercase fw-semibold">Manufacturer Batch / Lot #</span>
+                            <div class="font-data-mono text-dark fw-semibold" id="modalMfgBatch">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Supply Chain Source -->
+                    <div class="col-md-6">
+                        <div class="card p-3 border rounded-3 h-100">
+                            <span class="text-muted small text-uppercase fw-semibold">Procurement Supplier</span>
+                            <h6 class="text-dark fw-bold mt-1 mb-1" id="modalSupplier">-</h6>
+                            <div class="small text-muted">PAN / Tax ID: <span class="font-data-mono" id="modalSupplierTax">-</span></div>
+                            <div class="small text-muted mt-2">Goods Receipt (GRN): <span class="font-data-mono text-secondary fw-bold" id="modalGRN">-</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Financials & P&L -->
+                    <div class="col-md-6">
+                        <div class="card p-3 border rounded-3 h-100">
+                            <span class="text-muted small text-uppercase fw-semibold">Financial Margins & Profit/Loss</span>
+                            <div class="d-flex justify-content-between mt-2">
+                                <span class="small text-muted">Unit Landed Cost:</span>
+                                <span class="font-data-mono fw-bold text-dark">Rs. <span id="modalCost">0.00</span></span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span class="small text-muted">Dispensing Unit Price:</span>
+                                <span class="font-data-mono fw-bold text-primary">Rs. <span id="modalPrice">0.00</span></span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-2 pt-2 border-top">
+                                <span class="small text-muted">Realized Sales Profit:</span>
+                                <span class="font-data-mono fw-bold text-success">+Rs. <span id="modalProfit">0.00</span></span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span class="small text-muted">Expired Stock Loss:</span>
+                                <span class="font-data-mono fw-bold text-danger">-Rs. <span id="modalLoss">0.00</span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quantities & Physical Storage -->
+                    <div class="col-md-6">
+                        <div class="card p-3 border rounded-3 h-100">
+                            <span class="text-muted small text-uppercase fw-semibold">Inventory Quantities</span>
+                            <div class="d-flex justify-content-between mt-2">
+                                <span class="small text-muted">Available Stock:</span>
+                                <span class="font-data-mono fw-bold text-success" id="modalQtyAvail">0 units</span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span class="small text-muted">Units Sold / Dispensed:</span>
+                                <span class="font-data-mono fw-bold text-primary" id="modalQtySold">0 units</span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <span class="small text-muted">Initial Received Qty:</span>
+                                <span class="font-data-mono text-dark" id="modalQtyInit">0 units</span>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1 pt-1 border-top">
+                                <span class="small text-muted">Shelf / Bin Location:</span>
+                                <span class="fw-semibold text-dark" id="modalLocation">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Timeline -->
+                    <div class="col-12">
+                        <div class="card p-3 border rounded-3 bg-light">
+                            <span class="text-muted small text-uppercase fw-semibold mb-2">Batch Timeline & Expiration</span>
+                            <div class="row text-center g-2">
+                                <div class="col-4 border-end">
+                                    <div class="small text-muted">Manufactured</div>
+                                    <div class="fw-bold text-dark small" id="modalMfgDate">-</div>
+                                </div>
+                                <div class="col-4 border-end">
+                                    <div class="small text-muted">Received into Inventory</div>
+                                    <div class="fw-bold text-dark small" id="modalReceived">-</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="small text-muted">Expiration Date</div>
+                                    <div class="fw-bold text-danger small" id="modalExpDate">-</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light p-3">
+                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Close Audit View</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Doctors to Request Medicine -->
+<div class="modal fade" id="requestMedicineModal" tabindex="-1" aria-labelledby="requestMedicineModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="post" asp-page-handler="RequestMedicine">
+                <div class="modal-header bg-primary text-white p-4">
+                    <h5 class="modal-title fw-bold" id="requestMedicineModalLabel">
+                        <span class="material-symbols-outlined align-middle me-2">emergency</span> Emergency Medication Request
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Select Medication</label>
+                        <select name="medicineId" class="form-select rounded-3" required>
+                            <option value="">-- Choose Medication --</option>
+                            @foreach (var med in Model.AllMedicines)
+                            {
+                                <option value="@med.MedicineId">[@med.MedicineCode] @med.MedicineName (@(med.Brand?.Name ?? "Generic"))</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Quantity Needed</label>
+                        <input type="number" name="quantity" min="1" max="1000" class="form-control rounded-3" value="10" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Clinical Justification / Urgency</label>
+                        <textarea name="clinicalReason" class="form-control rounded-3" rows="3" placeholder="Provide patient context or ward requirement..." required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Interactive Batch Modal Binder
+            const batchModal = new bootstrap.Modal(document.getElementById('batchDetailsModal'));
+            const viewButtons = document.querySelectorAll('.btn-view-batch');
+
+            viewButtons.forEach(btn => {
+                btn.addEventListener('click', function () {
+                    document.getElementById('modalMedName').textContent = this.getAttribute('data-med-name');
+                    document.getElementById('modalMedCode').textContent = this.getAttribute('data-med-code');
+                    document.getElementById('modalBatchCode').textContent = this.getAttribute('data-batch-code');
+                    document.getElementById('modalMfgBatch').textContent = this.getAttribute('data-mfg-batch');
+                    document.getElementById('modalSupplier').textContent = this.getAttribute('data-supplier');
+                    document.getElementById('modalSupplierTax').textContent = this.getAttribute('data-supplier-tax');
+                    document.getElementById('modalGRN').textContent = this.getAttribute('data-grn');
+                    document.getElementById('modalCost').textContent = this.getAttribute('data-cost');
+                    document.getElementById('modalPrice').textContent = this.getAttribute('data-price');
+                    document.getElementById('modalProfit').textContent = this.getAttribute('data-profit');
+                    document.getElementById('modalLoss').textContent = this.getAttribute('data-loss');
+                    document.getElementById('modalQtyAvail').textContent = this.getAttribute('data-qty-avail') + " units";
+                    document.getElementById('modalQtySold').textContent = this.getAttribute('data-qty-sold') + " units";
+                    document.getElementById('modalQtyInit').textContent = this.getAttribute('data-qty-init') + " units";
+                    document.getElementById('modalLocation').textContent = this.getAttribute('data-location');
+                    document.getElementById('modalMfgDate').textContent = this.getAttribute('data-mfg-date');
+                    document.getElementById('modalReceived').textContent = this.getAttribute('data-received');
+                    document.getElementById('modalExpDate').textContent = this.getAttribute('data-exp-date');
+
+                    batchModal.show();
+                });
+            });
+        });
+    </script>
+}
+
+<style>
+    .font-data-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+</style>

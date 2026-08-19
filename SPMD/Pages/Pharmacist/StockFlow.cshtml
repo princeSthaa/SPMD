@@ -1,0 +1,717 @@
+@page
+@using SPMD.Models
+@model SPMD.Pages.Pharmacist.StockFlowModel
+@{
+    ViewData["Title"] = "Stock Flow & Capital Pipeline";
+}
+
+<div class="container-fluid px-lg-5 mt-4 mb-5">
+    <!-- Header -->
+    <div class="row align-items-center mb-4 animate__animated animate__fadeIn">
+        <div class="col-md-7">
+            <div class="d-flex align-items-center mb-2">
+                <div class="bg-primary text-white p-3 rounded-4 shadow-sm me-3 d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                    <span class="material-symbols-outlined fs-2">swap_vert</span>
+                </div>
+                <div>
+                    <h1 class="h3 fw-bold text-dark mb-0">Stock Flow & Financial Pipeline</h1>
+                    <p class="text-secondary small mb-0">Track incoming & outgoing medication flows, monitor what has arrived vs yet to arrive, and forecast pharmacist capital requirements.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-5 text-md-end">
+            <div class="d-inline-flex gap-2">
+                <a asp-page="/Inventory/Dashboard" class="btn btn-outline-primary px-3 py-2 rounded-pill fw-medium shadow-sm">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">inventory_2</span> Inventory
+                </a>
+                <a asp-page="/Pharmacist/MasterData/Demand" class="btn btn-primary px-3 py-2 rounded-pill fw-medium shadow-sm">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">shopping_cart_checkout</span> Procurement
+                </a>
+                <a asp-page="/Dispensing/Queue" class="btn btn-outline-secondary px-3 py-2 rounded-pill fw-medium shadow-sm">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">queue</span> Dispensing Queue
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Capital & Financial High-Level Summary -->
+    <div class="row g-3 mb-4">
+        <!-- 1. Money Required to Pay Pending POs -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-danger">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold">Money Required (Pending POs)</span>
+                        <h3 class="fw-bold text-danger mb-0 mt-1 font-data-mono">Rs. @Model.PendingPOCommittedCapital.ToString("N2")</h3>
+                        <span class="small text-muted">@Model.PendingPurchaseOrders.Count Pending Shipments</span>
+                    </div>
+                    <div class="bg-danger-subtle text-danger p-3 rounded-3">
+                        <span class="material-symbols-outlined fs-3">payment</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Replenishment Capital Needed (Deficit Stock) -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-warning">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold">Replenishment Budget Needed</span>
+                        <h3 class="fw-bold text-warning-dark mb-0 mt-1 font-data-mono">Rs. @Model.ReplenishmentDeficitCapital.ToString("N2")</h3>
+                        <span class="small text-muted">@Model.DeficitItems.Count Deficit Formulations</span>
+                    </div>
+                    <div class="bg-warning-subtle text-warning p-3 rounded-3">
+                        <span class="material-symbols-outlined fs-3">add_shopping_cart</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Projected Receivables (Pending Dispensing) -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-info">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold">Projected Sales (Pending Rx)</span>
+                        <h3 class="fw-bold text-info mb-0 mt-1 font-data-mono">Rs. @Model.PendingPrescriptionProjectedRevenue.ToString("N2")</h3>
+                        <span class="small text-muted">@Model.PendingPrescriptions.Count Active Prescriptions</span>
+                    </div>
+                    <div class="bg-info-subtle text-info p-3 rounded-3">
+                        <span class="material-symbols-outlined fs-3">receipt_long</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Realized Cash Inflow (Completed Sales) -->
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 rounded-4 shadow-sm p-3 bg-white h-100 border-start border-4 border-success">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-muted small text-uppercase fw-bold">Settled Inward Stock</span>
+                        <h3 class="fw-bold text-success mb-0 mt-1 font-data-mono">Rs. @Model.ReceivedPOGoodsValue.ToString("N2")</h3>
+                        <span class="small text-muted">@Model.ReceivedGoodsReceipts.Count Goods Receipts (GRN)</span>
+                    </div>
+                    <div class="bg-success-subtle text-success p-3 rounded-3">
+                        <span class="material-symbols-outlined fs-3">inventory</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white p-2 mb-4">
+        <ul class="nav nav-pills nav-fill gap-2" id="stockFlowTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill py-2 fw-bold @(Model.ActiveTab == "capital" ? "active" : "")" id="capital-tab" data-bs-toggle="pill" data-bs-target="#capital" type="button" role="tab" aria-controls="capital" aria-selected="@(Model.ActiveTab == "capital")">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">account_balance_wallet</span> 1. Capital & Money Requirements
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill py-2 fw-bold @(Model.ActiveTab == "inflow" ? "active" : "")" id="inflow-tab" data-bs-toggle="pill" data-bs-target="#inflow" type="button" role="tab" aria-controls="inflow" aria-selected="@(Model.ActiveTab == "inflow")">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">south_west</span> 2. Inflow (Incoming Stock)
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill py-2 fw-bold @(Model.ActiveTab == "outflow" ? "active" : "")" id="outflow-tab" data-bs-toggle="pill" data-bs-target="#outflow" type="button" role="tab" aria-controls="outflow" aria-selected="@(Model.ActiveTab == "outflow")">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">north_east</span> 3. Outflow (Outgoing Stock)
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill py-2 fw-bold @(Model.ActiveTab == "ledger" ? "active" : "")" id="ledger-tab" data-bs-toggle="pill" data-bs-target="#ledger" type="button" role="tab" aria-controls="ledger" aria-selected="@(Model.ActiveTab == "ledger")">
+                    <span class="material-symbols-outlined align-middle fs-6 me-1">history</span> 4. Unified Movement Ledger
+                </button>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Tab Contents -->
+    <div class="tab-content" id="stockFlowTabContent">
+        
+        <!-- ================= TAB 1: CAPITAL & FINANCIAL PLANNING ================= -->
+        <div class="tab-pane fade @(Model.ActiveTab == "capital" ? "show active" : "")" id="capital" role="tabpanel" aria-labelledby="capital-tab">
+            <div class="row g-4">
+                <!-- Liquidity & Capital Analysis -->
+                <div class="col-lg-5">
+                    <div class="card border-0 rounded-4 shadow-sm bg-white p-4 h-100">
+                        <h5 class="fw-bold text-dark mb-3 d-flex align-items-center">
+                            <span class="material-symbols-outlined text-primary me-2">analytics</span> Pharmacist Capital Health
+                        </h5>
+                        <p class="text-secondary small mb-4">Real-time breakdown of immediate cash obligations to suppliers versus expected patient sales revenue.</p>
+
+                        <div class="list-group list-group-flush border-top border-bottom mb-4">
+                            <div class="list-group-item d-flex justify-content-between align-items-center py-3 px-0">
+                                <div>
+                                    <strong class="text-dark">Physical Inventory Valuation</strong>
+                                    <div class="small text-muted">Stock currently on pharmacy shelves</div>
+                                </div>
+                                <span class="font-data-mono fw-bold text-dark">Rs. @Model.TotalActiveInventoryValuation.ToString("N2")</span>
+                            </div>
+                            <div class="list-group-item d-flex justify-content-between align-items-center py-3 px-0">
+                                <div>
+                                    <strong class="text-info">Projected Sales Receivables</strong>
+                                    <div class="small text-muted">Unfulfilled prescriptions awaiting fulfillment</div>
+                                </div>
+                                <span class="font-data-mono fw-bold text-info">+Rs. @Model.PendingPrescriptionProjectedRevenue.ToString("N2")</span>
+                            </div>
+                            <div class="list-group-item d-flex justify-content-between align-items-center py-3 px-0">
+                                <div>
+                                    <strong class="text-danger">Committed Payables (Pending POs)</strong>
+                                    <div class="small text-muted">Money owed upon delivery of ordered goods</div>
+                                </div>
+                                <span class="font-data-mono fw-bold text-danger">-Rs. @Model.PendingPOCommittedCapital.ToString("N2")</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3 bg-light rounded-4 border d-flex justify-content-between align-items-center mt-auto">
+                            <div>
+                                <span class="small text-muted text-uppercase fw-bold">Net Working Capital Balance</span>
+                                <div class="small text-muted">Liquid assets after settling committed POs</div>
+                            </div>
+                            <h4 class="mb-0 font-data-mono fw-bold @(Model.NetWorkingCapitalPosition >= 0 ? "text-success" : "text-danger")">
+                                Rs. @Model.NetWorkingCapitalPosition.ToString("N2")
+                            </h4>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stock Deficit & Reorder Budget Planning Table -->
+                <div class="col-lg-7">
+                    <div class="card border-0 rounded-4 shadow-sm bg-white h-100 overflow-hidden">
+                        <div class="card-header bg-surface-container-low border-bottom p-4 d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
+                                    <span class="material-symbols-outlined text-warning me-2">warning</span> Stock Deficit & Reorder Capital Budget
+                                </h5>
+                                <span class="small text-muted">Formulations below safety thresholds requiring replenishment capital</span>
+                            </div>
+                            <span class="badge bg-warning text-dark font-data-mono">Budget: Rs. @Model.ReplenishmentDeficitCapital.ToString("N0")</span>
+                        </div>
+                        <div class="card-body p-0">
+                            @if (Model.DeficitItems.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0 align-middle">
+                                        <thead class="bg-light small uppercase text-muted">
+                                            <tr>
+                                                <th class="ps-4">Medicine Formulation</th>
+                                                <th>Stock Level</th>
+                                                <th>Deficit</th>
+                                                <th>Est. Unit Cost</th>
+                                                <th>Capital Required</th>
+                                                <th class="pe-4 text-end">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="small">
+                                            @foreach (var d in Model.DeficitItems)
+                                            {
+                                                <tr>
+                                                    <td class="ps-4">
+                                                        <div class="fw-bold text-dark">@d.MedicineName</div>
+                                                        <span class="badge bg-primary-subtle text-primary font-data-mono" style="font-size: 0.7rem;">@d.MedicineCode</span>
+                                                        <span class="text-muted small ms-1">(@(d.BrandName ?? "Generic"))</span>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge @(d.CurrentStock == 0 ? "bg-danger text-white" : "bg-warning text-dark")">
+                                                            @d.CurrentStock / @d.TargetStockLevel units
+                                                        </span>
+                                                    </td>
+                                                    <td class="font-data-mono fw-bold text-danger">+@d.DeficitUnits units</td>
+                                                    <td class="font-data-mono">Rs. @d.EstimatedUnitCost.ToString("N2")</td>
+                                                    <td class="font-data-mono fw-bold text-dark">Rs. @d.CapitalRequired.ToString("N2")</td>
+                                                    <td class="pe-4 text-end">
+                                                        <a asp-page="/Pharmacist/MasterData/Demand" asp-route-medicineId="@d.MedicineId" asp-route-quantity="@d.DeficitUnits" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold">
+                                                            <span class="material-symbols-outlined fs-6 align-middle">shopping_cart</span> Order
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="p-5 text-center text-muted">
+                                    <span class="material-symbols-outlined fs-1 text-success mb-2">check_circle</span>
+                                    <h6 class="text-dark fw-bold">All Formulations Healthy</h6>
+                                    <p class="small mb-0">No medication stock deficits detected. Inventory levels are at or above target thresholds.</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 2: INFLOW (INCOMING STOCK) ================= -->
+        <div class="tab-pane fade @(Model.ActiveTab == "inflow" ? "show active" : "")" id="inflow" role="tabpanel" aria-labelledby="inflow-tab">
+            <div class="row g-4">
+                <!-- Section A: Yet to Arrive (Pending Purchase Orders) -->
+                <div class="col-12">
+                    <div class="card border-0 rounded-4 shadow-sm bg-white overflow-hidden border-top border-4 border-danger">
+                        <div class="card-header bg-surface-container-low p-4 d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
+                                    <span class="material-symbols-outlined text-danger me-2">local_shipping</span> 1. Yet to Arrive / In-Transit Shipments (Pending POs)
+                                </h5>
+                                <span class="small text-muted">Committed purchase orders awaiting physical delivery and Goods Receipt (GRN) verification.</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="small text-muted text-uppercase fw-bold d-block">Committed Money to Pay:</span>
+                                <span class="font-data-mono fw-bold text-danger fs-5">Rs. @Model.PendingPOCommittedCapital.ToString("N2")</span>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            @if (Model.PendingPurchaseOrders.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0 align-middle">
+                                        <thead class="bg-light small uppercase text-muted">
+                                            <tr>
+                                                <th class="ps-4">PO Reference</th>
+                                                <th>Order Date</th>
+                                                <th>Supplier / Vendor</th>
+                                                <th>Items Ordered</th>
+                                                <th>Total Money Required</th>
+                                                <th>Delivery Status</th>
+                                                <th class="pe-4 text-end">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="small">
+                                            @foreach (var po in Model.PendingPurchaseOrders)
+                                            {
+                                                var poTotal = po.Items.Sum(i => i.QuantityOrdered * i.UnitCost);
+                                                <tr>
+                                                    <td class="ps-4">
+                                                        <span class="font-data-mono fw-bold text-primary">@po.OrderNumber</span>
+                                                    </td>
+                                                    <td class="text-muted">@po.OrderDate.ToString("MMM dd, yyyy")</td>
+                                                    <td>
+                                                        <div class="fw-semibold text-dark">@(po.Supplier?.Name ?? "Primary Vendor")</div>
+                                                        <div class="small text-muted">PAN: @(po.Supplier?.TaxId ?? "N/A")</div>
+                                                    </td>
+                                                    <td>
+                                                        <div class="d-flex flex-wrap gap-1">
+                                                            @foreach (var item in po.Items)
+                                                            {
+                                                                <span class="badge bg-light text-dark border font-data-mono">
+                                                                    [@(item.Medicine?.MedicineCode ?? "M-000")] @item.Medicine?.MedicineName (@item.QuantityOrdered units)
+                                                                </span>
+                                                            }
+                                                        </div>
+                                                    </td>
+                                                    <td class="font-data-mono fw-bold text-danger fs-6">
+                                                        Rs. @poTotal.ToString("N2")
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
+                                                            <span class="material-symbols-outlined fs-6 align-middle me-1">schedule</span> IN-TRANSIT
+                                                        </span>
+                                                    </td>
+                                                    <td class="pe-4 text-end">
+                                                        <a asp-page="/Pharmacist/Procurement/Receive" asp-route-poId="@po.PurchaseOrderId" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm d-inline-flex align-items-center">
+                                                            <span class="material-symbols-outlined fs-6 me-1">inventory</span> Receive (GRN)
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="p-5 text-center text-muted">
+                                    <span class="material-symbols-outlined fs-1 text-secondary mb-2">done_all</span>
+                                    <h6 class="text-dark fw-bold">No Pending Shipments</h6>
+                                    <p class="small mb-0">All previous purchase orders have arrived and been received into inventory batches.</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section B: Staged Batches at Dock Awaiting Put-Away (Stage 2) -->
+                @if (Model.StagedBatches.Any())
+                {
+                    <div class="col-12">
+                        <div class="card border-0 rounded-4 shadow-sm bg-white overflow-hidden border-top border-4 border-warning">
+                            <div class="card-header bg-warning-subtle p-4 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
+                                        <span class="material-symbols-outlined text-warning-dark me-2">shelves</span> 2. Staged at Receiving Dock (Pending Shelf Put-Away)
+                                    </h5>
+                                    <span class="small text-muted">Batches received via GRN that need to be put away into storage shelves with auto-spillover.</span>
+                                </div>
+                                <span class="badge bg-warning text-dark font-data-mono fs-6 px-3 py-2">
+                                    @Model.StagedBatches.Count Batch(es) to Put-Away
+                                </span>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0 align-middle">
+                                        <thead class="bg-light small uppercase text-muted">
+                                            <tr>
+                                                <th class="ps-4">Batch Number</th>
+                                                <th>Medicine Formulation</th>
+                                                <th>Units to Stock</th>
+                                                <th>GRN Ref</th>
+                                                <th>Received Date</th>
+                                                <th class="pe-4 text-end">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="small">
+                                            @foreach (var b in Model.StagedBatches)
+                                            {
+                                                <tr>
+                                                    <td class="ps-4">
+                                                        <span class="badge bg-primary text-white font-data-mono">@b.SystemBatchNumber</span>
+                                                    </td>
+                                                    <td>
+                                                        <strong class="text-dark">@b.Medicine?.MedicineName</strong>
+                                                        <div class="small text-muted font-data-mono">Code: @b.Medicine?.MedicineCode &bull; Exp: @b.ExpiryDate.ToString("MMM yyyy")</div>
+                                                    </td>
+                                                    <td class="font-data-mono fw-bold text-success fs-6">
+                                                        @b.QuantityAvailable Units
+                                                    </td>
+                                                    <td class="font-data-mono text-muted">
+                                                        @(b.GoodsReceipt?.ReceiptNumber ?? "N/A")
+                                                    </td>
+                                                    <td class="text-muted">
+                                                        @b.ReceivedAt.ToString("MMM dd, yyyy")
+                                                    </td>
+                                                    <td class="pe-4 text-end">
+                                                        <a asp-page="/Inventory/Allocate" asp-route-batchId="@b.MedicineBatchId" class="btn btn-warning btn-sm rounded-pill px-4 fw-bold shadow-sm d-inline-flex align-items-center text-dark">
+                                                            <span class="material-symbols-outlined fs-6 me-1">auto_fix_high</span> Put-Away / Allocate ➔
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- Section C: Already Arrived (Received Goods Receipts) -->
+                <div class="col-12">
+                    <div class="card border-0 rounded-4 shadow-sm bg-white overflow-hidden border-top border-4 border-success">
+                        <div class="card-header bg-surface-container-low p-4 d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
+                                    <span class="material-symbols-outlined text-success me-2">check_circle</span> 3. Already Arrived / Stock Receipts (Goods Receipts)
+                                </h5>
+                                <span class="small text-muted">Verified shipments already taken into physical inventory and stock batches.</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="small text-muted text-uppercase fw-bold d-block">Settled Inflow Value:</span>
+                                <span class="font-data-mono fw-bold text-success fs-5">Rs. @Model.ReceivedPOGoodsValue.ToString("N2")</span>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            @if (Model.ReceivedGoodsReceipts.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0 align-middle">
+                                        <thead class="bg-light small uppercase text-muted">
+                                            <tr>
+                                                <th class="ps-4">GRN Receipt #</th>
+                                                <th>Received Date</th>
+                                                <th>Supplier</th>
+                                                <th>Invoice #</th>
+                                                <th>Batches Ingested</th>
+                                                <th>Total Value</th>
+                                                <th class="pe-4 text-end">Verified By</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="small">
+                                            @foreach (var grn in Model.ReceivedGoodsReceipts)
+                                            {
+                                                <tr>
+                                                    <td class="ps-4 font-data-mono fw-bold text-primary">@grn.ReceiptNumber</td>
+                                                    <td class="text-muted">@grn.ReceivedDate.ToString("MMM dd, yyyy hh:mm tt")</td>
+                                                    <td class="fw-semibold text-dark">@(grn.Supplier?.Name ?? "Supplier")</td>
+                                                    <td><span class="badge bg-light text-dark border font-data-mono">@(string.IsNullOrEmpty(grn.SupplierInvoiceNumber) ? "N/A" : grn.SupplierInvoiceNumber)</span></td>
+                                                    <td>
+                                                        <div class="d-flex flex-wrap gap-1">
+                                                            @foreach (var b in grn.Batches)
+                                                            {
+                                                                <span class="badge bg-success-subtle text-success border border-success-subtle font-data-mono">
+                                                                    @b.SystemBatchNumber (+@b.InitialQuantity units)
+                                                                </span>
+                                                            }
+                                                        </div>
+                                                    </td>
+                                                    <td class="font-data-mono fw-bold text-success fs-6">Rs. @grn.TotalInvoiceAmount.ToString("N2")</td>
+                                                    <td class="pe-4 text-end text-muted">@(grn.ReceivedByUser?.Email ?? "Pharmacist")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="p-5 text-center text-muted">
+                                    <span class="material-symbols-outlined fs-1 text-secondary mb-2">receipt</span>
+                                    <p class="small mb-0">No goods receipt history recorded yet.</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 3: OUTFLOW (OUTGOING STOCK) ================= -->
+        <div class="tab-pane fade @(Model.ActiveTab == "outflow" ? "show active" : "")" id="outflow" role="tabpanel" aria-labelledby="outflow-tab">
+            <div class="row g-4">
+                <!-- Section A: Yet to Leave (Pending Prescriptions in Queue) -->
+                <div class="col-12">
+                    <div class="card border-0 rounded-4 shadow-sm bg-white overflow-hidden border-top border-4 border-info">
+                        <div class="card-header bg-surface-container-low p-4 d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
+                                    <span class="material-symbols-outlined text-info me-2">pending_actions</span> 1. Yet to Leave / Active Prescription Queue
+                                </h5>
+                                <span class="small text-muted">Prescriptions issued by doctors awaiting pharmacist clinical authorization and dispensing.</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="small text-muted text-uppercase fw-bold d-block">Projected Sales Value:</span>
+                                <span class="font-data-mono fw-bold text-info fs-5">Rs. @Model.PendingPrescriptionProjectedRevenue.ToString("N2")</span>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            @if (Model.PendingPrescriptions.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0 align-middle">
+                                        <thead class="bg-light small uppercase text-muted">
+                                            <tr>
+                                                <th class="ps-4">Prescription Ref</th>
+                                                <th>Issued Date</th>
+                                                <th>Patient</th>
+                                                <th>Doctor</th>
+                                                <th>Medication Items</th>
+                                                <th>Est. Value</th>
+                                                <th class="pe-4 text-end">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="small">
+                                            @foreach (var rx in Model.PendingPrescriptions)
+                                            {
+                                                decimal rxValue = rx.Items.Sum(pi =>
+                                                {
+                                                    decimal p = pi.Medicine?.PricePerUnit ?? 0m;
+                                                    var b = pi.Medicine?.Batches.Where(b => b.ExpiryDate > DateTime.UtcNow && b.QuantityAvailable > 0 && b.Status == BatchStatus.Available).OrderBy(b => b.ExpiryDate).FirstOrDefault();
+                                                    if (b != null && b.SellingPrice.HasValue) p = b.SellingPrice.Value;
+                                                    return (decimal)pi.Quantity * p;
+                                                });
+
+                                                <tr>
+                                                    <td class="ps-4">
+                                                        <span class="font-data-mono fw-bold text-primary">@rx.PrescriptionNumber</span>
+                                                    </td>
+                                                    <td class="text-muted">@rx.IssuedAt.ToString("MMM dd, yyyy hh:mm tt")</td>
+                                                    <td class="fw-semibold text-dark">@(rx.Patient != null ? $"{rx.Patient.FirstName} {rx.Patient.LastName}" : "Patient")</td>
+                                                    <td class="text-muted">Dr. @(rx.Doctor != null ? $"{rx.Doctor.FirstName} {rx.Doctor.LastName}" : "Doctor")</td>
+                                                    <td>
+                                                        <div class="d-flex flex-wrap gap-1">
+                                                            @foreach (var item in rx.Items)
+                                                            {
+                                                                <span class="badge bg-light text-dark border font-data-mono">
+                                                                    [@(item.Medicine?.MedicineCode ?? "M-000")] @item.Medicine?.MedicineName (@item.Quantity units)
+                                                                </span>
+                                                            }
+                                                        </div>
+                                                    </td>
+                                                    <td class="font-data-mono fw-bold text-info fs-6">Rs. @rxValue.ToString("N2")</td>
+                                                    <td class="pe-4 text-end">
+                                                        <a asp-page="/Dispensing/Process" asp-route-id="@rx.PrescriptionId" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm fw-bold">
+                                                            <span class="material-symbols-outlined fs-6 align-middle">dispense</span> Dispense
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="p-5 text-center text-muted">
+                                    <span class="material-symbols-outlined fs-1 text-secondary mb-2">done_all</span>
+                                    <h6 class="text-dark fw-bold">Dispensing Queue Clear</h6>
+                                    <p class="small mb-0">No pending prescriptions waiting for fulfillment.</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section B: Already Left (Completed Dispensing Records) -->
+                <div class="col-12">
+                    <div class="card border-0 rounded-4 shadow-sm bg-white overflow-hidden border-top border-4 border-primary">
+                        <div class="card-header bg-surface-container-low p-4 d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
+                                    <span class="material-symbols-outlined text-primary me-2">history</span> 2. Already Left / Completed Dispensing Events
+                                </h5>
+                                <span class="small text-muted">Completed medication dispensing records deducted from active inventory.</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="small text-muted text-uppercase fw-bold d-block">Realized Sales Revenue:</span>
+                                <span class="font-data-mono fw-bold text-success fs-5">Rs. @Model.CompletedDispensingRealizedRevenue.ToString("N2")</span>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            @if (Model.CompletedDispensingRecords.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0 align-middle">
+                                        <thead class="bg-light small uppercase text-muted">
+                                            <tr>
+                                                <th class="ps-4">Dispense Ref</th>
+                                                <th>Timestamp</th>
+                                                <th>Patient</th>
+                                                <th>Medication</th>
+                                                <th>Batch Allocated</th>
+                                                <th>Qty Dispensed</th>
+                                                <th>Dispensed Value</th>
+                                                <th class="pe-4 text-end">Authorized By</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="small">
+                                            @foreach (var dr in Model.CompletedDispensingRecords)
+                                            {
+                                                decimal price = dr.PrescriptionItem?.Medicine?.PricePerUnit ?? 0m;
+                                                decimal total = (decimal)dr.QuantityDispensed * price;
+
+                                                <tr>
+                                                    <td class="ps-4 font-data-mono text-primary fw-bold">DISP-#{dr.DispensingRecordId:D4}</td>
+                                                    <td class="text-muted">@dr.DispensedAt.ToString("MMM dd, yyyy hh:mm tt")</td>
+                                                    <td class="fw-semibold text-dark">@(dr.Patient != null ? $"{dr.Patient.FirstName} {dr.Patient.LastName}" : "Patient")</td>
+                                                    <td>
+                                                        <span class="badge bg-primary-subtle text-primary font-data-mono me-1">@(dr.PrescriptionItem?.Medicine?.MedicineCode ?? "M-000")</span>
+                                                        <strong>@(dr.PrescriptionItem?.Medicine?.MedicineName ?? "Medicine")</strong>
+                                                    </td>
+                                                    <td><span class="badge bg-light text-dark border font-data-mono">@dr.batchNumber</span></td>
+                                                    <td class="font-data-mono fw-bold text-danger">-@dr.QuantityDispensed units</td>
+                                                    <td class="font-data-mono fw-bold text-success">Rs. @total.ToString("N2")</td>
+                                                    <td class="pe-4 text-end text-muted">@(dr.Pharmacist != null ? $"{dr.Pharmacist.FirstName} {dr.Pharmacist.LastName}" : "Pharmacist")</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="p-5 text-center text-muted">
+                                    <span class="material-symbols-outlined fs-1 text-secondary mb-2">assignment</span>
+                                    <p class="small mb-0">No completed dispensing records found.</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB 4: UNIFIED MOVEMENT LEDGER ================= -->
+        <div class="tab-pane fade @(Model.ActiveTab == "ledger" ? "show active" : "")" id="ledger" role="tabpanel" aria-labelledby="ledger-tab">
+            <div class="card border-0 rounded-4 shadow-sm bg-white overflow-hidden">
+                <div class="card-header bg-surface-container-low p-4 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0 d-flex align-items-center">
+                            <span class="material-symbols-outlined text-primary me-2">receipt_long</span> Unified Inflow & Outflow Movement Ledger
+                        </h5>
+                        <span class="small text-muted">Real-time chronological audit trail of all inward stock receipts and outward patient dispensing.</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">IN = Goods Receipt</span>
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">OUT = Dispensed Stock</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    @if (Model.MovementLedger.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 align-middle">
+                                <thead class="bg-light small uppercase text-muted">
+                                    <tr>
+                                        <th class="ps-4">Type</th>
+                                        <th>Date & Time</th>
+                                        <th>Ref #</th>
+                                        <th>Counterparty</th>
+                                        <th>Medicine</th>
+                                        <th>Batch</th>
+                                        <th>Qty Change</th>
+                                        <th>Financial Value</th>
+                                        <th class="pe-4 text-end">Operator</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="small">
+                                    @foreach (var entry in Model.MovementLedger)
+                                    {
+                                        var isInflow = entry.MovementType == "INFLOW";
+
+                                        <tr>
+                                            <td class="ps-4">
+                                                @if (isInflow)
+                                                {
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                                        <span class="material-symbols-outlined fs-6 align-middle me-1">south_west</span> INFLOW (GRN)
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">
+                                                        <span class="material-symbols-outlined fs-6 align-middle me-1">north_east</span> OUTFLOW (DISP)
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td class="text-muted">@entry.Timestamp.ToString("MMM dd, yyyy hh:mm tt")</td>
+                                            <td class="font-data-mono fw-bold text-dark">@entry.ReferenceNumber</td>
+                                            <td class="fw-semibold text-dark">@entry.CounterpartyName</td>
+                                            <td>
+                                                <span class="badge bg-primary-subtle text-primary font-data-mono me-1">@entry.MedicineCode</span>
+                                                <strong>@entry.MedicineName</strong>
+                                            </td>
+                                            <td><span class="badge bg-light text-dark border font-data-mono">@entry.BatchNumber</span></td>
+                                            <td class="font-data-mono fw-bold @(isInflow ? "text-success" : "text-danger")">
+                                                @(isInflow ? "+" : "")@entry.QuantityChange units
+                                            </td>
+                                            <td class="font-data-mono fw-bold @(isInflow ? "text-dark" : "text-success")">
+                                                Rs. @entry.TotalValue.ToString("N2")
+                                            </td>
+                                            <td class="pe-4 text-end text-muted">@entry.PerformedBy</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="p-5 text-center text-muted">
+                            <span class="material-symbols-outlined fs-1 text-secondary mb-2">history</span>
+                            <p class="small mb-0">No movement ledger entries recorded yet.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .font-data-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .text-warning-dark { color: #854d0e !important; }
+</style>

@@ -165,6 +165,14 @@ public class AppDbContext : DbContext
     modelBuilder.Entity<PurchaseOrder>().ToTable("PurchaseOrder");
     modelBuilder.Entity<PurchaseOrderItem>().ToTable("PurchaseOrderItem");
     modelBuilder.Entity<GoodsReceipt>().ToTable("GoodsReceipt");
+    modelBuilder.Entity<GoodsReceiptReturn>().ToTable("GoodsReceiptReturn");
+    modelBuilder.Entity<StorageLocation>().ToTable("StorageLocation");
+    modelBuilder.Entity<BatchStorageAllocation>().ToTable("BatchStorageAllocation");
+    modelBuilder.Entity<Warehouse>().ToTable("Warehouse");
+    modelBuilder.Entity<Floor>().ToTable("Floor");
+    modelBuilder.Entity<Room>().ToTable("Room");
+    modelBuilder.Entity<Rack>().ToTable("Rack");
+    modelBuilder.Entity<Shelf>().ToTable("Shelf");
 
     // Apply Global Query Filters for IMustHaveTenant
     modelBuilder.Entity<User>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
@@ -186,6 +194,14 @@ public class AppDbContext : DbContext
     modelBuilder.Entity<PurchaseOrder>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
     modelBuilder.Entity<PurchaseOrderItem>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
     modelBuilder.Entity<GoodsReceipt>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<GoodsReceiptReturn>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<StorageLocation>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<BatchStorageAllocation>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Warehouse>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Floor>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Room>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Rack>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Shelf>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
     modelBuilder.Entity<MedicineRequest>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
     modelBuilder.Entity<DrugInteraction>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
 
@@ -254,5 +270,14 @@ public class AppDbContext : DbContext
   public DbSet<PurchaseOrder> PurchaseOrders { get; set; } = null!;
   public DbSet<PurchaseOrderItem> PurchaseOrderItems { get; set; } = null!;
   public DbSet<GoodsReceipt> GoodsReceipts { get; set; } = null!;
+  public DbSet<GoodsReceiptReturn> GoodsReceiptReturns { get; set; } = null!;
+  public DbSet<StorageLocation> StorageLocations { get; set; } = null!;
+  public DbSet<BatchStorageAllocation> BatchStorageAllocations { get; set; } = null!;
+  public DbSet<Warehouse> Warehouses { get; set; } = null!;
+  public DbSet<Floor> Floors { get; set; } = null!;
+  public DbSet<Room> Rooms { get; set; } = null!;
+  public DbSet<Rack> Racks { get; set; } = null!;
+  public DbSet<Shelf> Shelves { get; set; } = null!;
+  public DbSet<ProcurementOption> ProcurementOptions { get; set; } = null!;
   public DbSet<Tenant> Tenants { get; set; } = null!;
 }

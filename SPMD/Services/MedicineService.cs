@@ -48,38 +48,28 @@ namespace SPMD.Services
                 query = query.Where(m => m.GenericName != null && genericNames.Contains(m.GenericName.Name));
             }
 
-            if (minPrice.HasValue)
-            {
-                query = query.Where(m => m.PricePerUnit >= minPrice.Value);
-            }
-
-            if (maxPrice.HasValue)
-            {
-                query = query.Where(m => m.PricePerUnit <= maxPrice.Value);
-            }
-
-            if (isControlled.HasValue)
-            {
-                query = query.Where(m => m.IsControlled == isControlled.Value);
-            }
-
             var medicines = await query.ToListAsync();
 
-            return medicines.Select(m =>
+            var results = medicines.Select(m =>
             {
-                // Filter out expired batches and sum quantities
-                var totalQuantity = m.Batches
-                    .Where(b => b.ExpiryDate > DateTime.UtcNow)
-                    .Sum(b => b.QuantityAvailable);
+                // FEFO: Filter active unexpired batches with stock
+                var validBatches = m.Batches
+                    .Where(b => b.ExpiryDate > DateTime.UtcNow && b.QuantityAvailable > 0 && 
+                                b.Status != BatchStatus.Expired && b.Status != BatchStatus.Exhausted && b.Status != BatchStatus.Quarantined && b.Status != BatchStatus.Recalled)
+                    .OrderBy(b => b.ExpiryDate)
+                    .ToList();
+
+                var totalQuantity = validBatches.Sum(b => b.QuantityAvailable);
+                var nextExpiringBatch = validBatches.FirstOrDefault();
+
+                // Dispensing price is determined by the active earliest-expiring batch
+                decimal activePrice = nextExpiringBatch?.SellingPrice ?? 
+                                     (nextExpiringBatch?.UnitCost > 0 ? nextExpiringBatch.UnitCost : m.PricePerUnit);
 
                 string status = "Out of Stock";
-                if (totalQuantity > m.StockThreshold)
+                if (totalQuantity > 0)
                 {
-                    status = "In Stock";
-                }
-                else if (totalQuantity > 0)
-                {
-                    status = "Limited Stock";
+                    status = (m.StockThreshold > 0 && totalQuantity <= m.StockThreshold) ? "Limited Stock" : "In Stock";
                 }
 
                 return new MedicineAvailabilityDto
@@ -90,9 +80,23 @@ namespace SPMD.Services
                     GenericName = m.GenericName?.Name ?? string.Empty,
                     TotalQuantity = totalQuantity,
                     AvailabilityStatus = status,
-                    PricePerUnit = m.PricePerUnit
+                    PricePerUnit = activePrice,
+                    ActiveBatchNumber = nextExpiringBatch?.SystemBatchNumber,
+                    NextExpiryDate = nextExpiringBatch?.ExpiryDate
                 };
             });
+
+            if (minPrice.HasValue)
+            {
+                results = results.Where(r => r.PricePerUnit >= minPrice.Value);
+            }
+
+            if (maxPrice.HasValue)
+            {
+                results = results.Where(r => r.PricePerUnit <= maxPrice.Value);
+            }
+
+            return results.ToList();
         }
 
         public async Task<IEnumerable<Medicine>> GetLowStockMedicinesAsync()

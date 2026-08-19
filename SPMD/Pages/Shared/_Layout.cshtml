@@ -32,9 +32,6 @@
         <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
           <ul class="navbar-nav flex-grow-1">
             <li class="nav-item">
-              <a class="nav-link" asp-area="" asp-page="/Index">Home</a>
-            </li>
-            <li class="nav-item">
               <a class="nav-link" asp-page="/Medicines/Search">Medicine Search</a>
             </li>
 
@@ -46,16 +43,17 @@
                   <a class="nav-link text-dark" asp-page="/Inventory/Dashboard">Inventory</a>
                 </li>
                 <li class="nav-item">
+                  <a class="nav-link text-dark" asp-page="/Inventory/Locations">
+                    <span class="material-symbols-outlined fs-6 align-middle text-primary">shelves</span> Storage Shelves
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link text-dark fw-bold" asp-page="/Pharmacist/StockFlow">
+                    <span class="material-symbols-outlined fs-6 align-middle text-primary">swap_vert</span> Stock Flow
+                  </a>
+                </li>
+                <li class="nav-item">
                   <a class="nav-link text-dark" asp-page="/Pharmacist/MasterData/Index">Master Data</a>
-                </li>
-                <li class="nav-item">
-                  <a class="nav-link text-dark" asp-page="/Pharmacist/MasterData/Demand">Procurement</a>
-                </li>
-              }
-              @if (User.IsInRole("Pharmacist"))
-              {
-                <li class="nav-item">
-                  <a class="nav-link text-dark" asp-page="/Dispensing/Queue">Dispensing Queue</a>
                 </li>
               }
               @if (User.IsInRole("Doctor"))
@@ -184,6 +182,13 @@
     $(this).remove();
     });
     }
+
+    // Globally prevent mouse wheel from modifying number inputs on scroll
+    document.addEventListener('wheel', function (e) {
+      if (document.activeElement && document.activeElement.type === 'number') {
+        document.activeElement.blur();
+      }
+    }, { passive: true });
   </script>
 
   @await RenderSectionAsync("Scripts", required: false)

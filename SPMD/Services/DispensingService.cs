@@ -53,10 +53,14 @@ namespace SPMD.Services
 
                     if (item.Status == PrescriptionStatus.Dispensed) return true;
 
-                    // 2. Select Batches using FEFO (First Expired First Out)
-                    // We only take non-expired batches with stock
+                    // 2. Clinical Safety Check: Expired Stock Validation
+                    var now = DateTime.UtcNow;
+                    var expiredBatches = item.Medicine.Batches.Where(b => b.ExpiryDate <= now).ToList();
+
+                    // Select Batches using FEFO (First Expired First Out)
+                    // We only take strictly non-expired, active available or allocated batches with stock
                     var availableBatches = item.Medicine.Batches
-                        .Where(b => b.ExpiryDate > DateTime.UtcNow && b.QuantityAvailable > 0)
+                        .Where(b => b.ExpiryDate > now && b.QuantityAvailable > 0 && (b.Status == BatchStatus.Available || b.Status == BatchStatus.Allocated))
                         .OrderBy(b => b.ExpiryDate)
                         .ToList();
 
@@ -70,10 +74,17 @@ namespace SPMD.Services
 
                     if (availableBatches.Sum(b => b.QuantityAvailable) < actualQuantityToDispense)
                     {
-                        throw new Exception($"Insufficient stock for {item.Medicine.MedicineName}. Available: {availableBatches.Sum(b => b.QuantityAvailable)}");
+                        if (availableBatches.Count == 0 && expiredBatches.Any())
+                        {
+                            throw new InvalidOperationException($"CRITICAL CLINICAL SAFETY VIOLATION: Cannot dispense {item.Medicine.MedicineName} [{item.Medicine.MedicineCode}]. All {expiredBatches.Count} batch(es) in inventory have expired. Under clinical protocol, expired medications cannot be sold or dispensed under any circumstances.");
+                        }
+                        
+                        throw new InvalidOperationException($"Insufficient unexpired stock for {item.Medicine.MedicineName} [{item.Medicine.MedicineCode}]. Required: {actualQuantityToDispense} units, Active Available: {availableBatches.Sum(b => b.QuantityAvailable)} units.");
                     }
 
                     double remainingToDispense = actualQuantityToDispense;
+                    decimal totalDispensedValue = 0m;
+                    var batchLogDetails = new List<string>();
                     
                     foreach (var batch in availableBatches)
                     {
@@ -81,6 +92,10 @@ namespace SPMD.Services
 
                         int quantityFromBatch = (int)Math.Min((double)batch.QuantityAvailable, remainingToDispense);
                         if (quantityFromBatch <= 0) continue;
+
+                        decimal batchUnitPrice = batch.SellingPrice ?? (batch.UnitCost > 0 ? batch.UnitCost : item.Medicine.PricePerUnit);
+                        totalDispensedValue += (decimal)quantityFromBatch * batchUnitPrice;
+                        batchLogDetails.Add($"{batch.SystemBatchNumber} ({quantityFromBatch} units @ Rs. {batchUnitPrice:N2})");
 
                         var record = new DispensingRecord
                         {
@@ -97,6 +112,10 @@ namespace SPMD.Services
                         };
 
                         batch.QuantityAvailable -= quantityFromBatch;
+                        if (batch.QuantityAvailable == 0)
+                        {
+                            batch.Status = BatchStatus.Exhausted;
+                        }
                         remainingToDispense -= quantityFromBatch;
 
                         await _context.DispensingRecords.AddAsync(record);
@@ -128,14 +147,13 @@ namespace SPMD.Services
                     await _context.SaveChangesAsync();
 
                     // 4. Audit Log
-                    decimal totalPrice = (decimal)actualQuantityToDispense * item.Medicine.PricePerUnit;
                     await _auditService.LogActionAsync(
                         userId, 
                         role, 
                         AuditAction.Dispense, 
                         "Medicine", 
                         item.MedicineId.ToString(), 
-                        $"Dispensed {actualQuantityToDispense} units of {item.Medicine.MedicineName} @ Rs. {item.Medicine.PricePerUnit:N2}/unit. Total Price: Rs. {totalPrice:N2}."
+                        $"Dispensed {actualQuantityToDispense} units of {item.Medicine.MedicineName} [{item.Medicine.MedicineCode}] via FEFO Batches: {string.Join(", ", batchLogDetails)}. Total Amount: Rs. {totalDispensedValue:N2}."
                     );
 
                     // 5. Low Stock Check
