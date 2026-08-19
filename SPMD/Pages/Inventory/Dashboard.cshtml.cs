@@ -26,6 +26,7 @@ namespace SPMD.Pages.Inventory
         public List<Medicine> AllMedicines { get; set; } = new();
         public string? SearchTerm { get; set; }
 
+
         public async Task OnGetAsync(string? searchTerm)
         {
             SearchTerm = searchTerm;
@@ -33,34 +34,20 @@ namespace SPMD.Pages.Inventory
 
             var query = _context.Medicines
                 .Include(m => m.Batches)
+                .Include(m => m.GenericName)
+                .Include(m => m.Brand)
                 .AsQueryable();
 
             if (!string.IsNullOrEmpty(searchTerm))
             {
                 query = query.Where(m => m.MedicineName.Contains(searchTerm) || 
-                                       (m.GenericName != null && m.GenericName.Contains(searchTerm)) || 
-                                       (m.Brand != null && m.Brand.Contains(searchTerm)));
+                                       (m.GenericName != null && m.GenericName.Name.Contains(searchTerm)) || 
+                                       (m.Brand != null && m.Brand.Name.Contains(searchTerm)));
             }
 
             Medicines = await query.ToListAsync();
         }
 
-        public async Task<IActionResult> OnPostAddBatchAsync(int medicineId, string batchNumber, int quantity, DateTime expiryDate)
-        {
-            var batch = new MedicineBatch
-            {
-                MedicineId = medicineId,
-                BatchNumber = batchNumber,
-                QuantityAvailable = quantity,
-                ExpiryDate = expiryDate,
-                ReceivedAt = DateTime.UtcNow
-            };
-
-            _context.MedicineBatches.Add(batch);
-            await _context.SaveChangesAsync();
-
-            return RedirectToPage();
-        }
 
         public async Task<IActionResult> OnPostRetireBatchAsync(int batchId)
         {

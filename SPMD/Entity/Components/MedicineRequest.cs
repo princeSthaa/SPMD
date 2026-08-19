@@ -5,8 +5,10 @@ namespace SPMD.Models
 {
     public enum RequestStatus { Pending = 0, Fulfilled = 1, Cancelled = 2 }
 
-    public class MedicineRequest
+    public class MedicineRequest : IMustHaveTenant
     {
+        public int TenantId { get; set; }
+        public Tenant? Tenant { get; set; }
         public int MedicineRequestId { get; set; }
         public int MedicineId { get; set; }
         public Medicine Medicine { get; set; } = null!;

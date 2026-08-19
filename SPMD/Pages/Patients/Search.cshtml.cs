@@ -37,6 +37,17 @@ namespace SPMD.Pages.Patients
 
         public async Task<IActionResult> OnPostRegisterPatientAsync()
         {
+            if (!User.IsInRole("Doctor"))
+            {
+                return Forbid();
+            }
+
+            if (!ModelState.IsValid)
+            {
+                Patients = await GetPatientsAsync(null);
+                return Page();
+            }
+
             // Force Role to Patient
             NewPatient.RoleId = (int)RoleName.Patient;
             
@@ -46,10 +57,10 @@ namespace SPMD.Pages.Patients
             if (user != null)
             {
                 Message = "Patient registered successfully.";
-                return RedirectToPage(new { searchTerm = NewPatient.Username });
+                return RedirectToPage(new { searchTerm = NewPatient.Email });
             }
 
-            ModelState.AddModelError(string.Empty, "Registration failed. Username might already exist.");
+            ModelState.AddModelError(string.Empty, "Registration failed. Email might already exist, or Health ID format is incorrect.");
             Patients = await GetPatientsAsync(null);
             return Page();
         }
@@ -66,10 +77,12 @@ namespace SPMD.Pages.Patients
             {
                 return await _context.Patients
                     .Include(p => p.AllergyRecords)
+                    .Include(p => p.User)
                     .Where(p => p.FirstName.Contains(searchTerm) || 
                                 p.LastName.Contains(searchTerm) || 
                                 p.Email.Contains(searchTerm) || 
-                                p.Phone.Contains(searchTerm))
+                                p.Phone.Contains(searchTerm) ||
+                                (p.User != null && p.User.HospitalId.Contains(searchTerm)))
                     .ToListAsync();
             }
             else

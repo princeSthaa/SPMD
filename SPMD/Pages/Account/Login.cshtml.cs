@@ -40,42 +40,26 @@ namespace SPMD.Pages.Account
                 return Page();
             }
 
-            var user = await _userService.GetByUsernameAsync(Input.Username);
+            var user = await _userService.GetByEmailAsync(Input.Email);
             if (user == null || !BCrypt.Net.BCrypt.Verify(Input.Password, user.PasswordHash))
             {
-                ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                ModelState.AddModelError(string.Empty, "Invalid login attempt. Please check your credentials.");
                 return Page();
             }
 
             if (!user.IsActive)
             {
-                ModelState.AddModelError(string.Empty, "Your account has been deactivated. Please contact the administrator.");
-                return Page();
-            }
-
-            // Enforce Role Restriction (Bypass for SuperAdmin)
-            if (user.Role.Name != RoleName.SuperAdmin)
-            {
-                // Ensure the user's role matches the selected login role
-                if ((int)user.Role.Name != Input.RoleId)
-                {
-                    var roleName = Input.RoleId switch
-                    {
-                        1 => "Pharmacist",
-                        2 => "Doctor",
-                        4 => "Patient",
-                        _ => "selected role"
-                    };
-                    ModelState.AddModelError(string.Empty, $"No user found under name '{Input.Username}' for the role of {roleName}.");
-                    return Page();
-                }
+                await _authService.SendVerificationCodeAsync(user.Email);
+                return RedirectToPage("./VerifyEmail", new { email = user.Email });
             }
 
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role.Name.ToString())
+                new Claim(ClaimTypes.Name, user.Email),
+                new Claim(ClaimTypes.Email, user.Email),
+                new Claim(ClaimTypes.Role, user.Role.Name.ToString()),
+                new Claim("TenantId", (user.TenantId > 0 ? user.TenantId : 1).ToString())
             };
 
             var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

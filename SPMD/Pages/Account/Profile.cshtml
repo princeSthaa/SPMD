@@ -15,11 +15,11 @@
                     <div class="d-flex align-items-center position-relative z-10">
                         <div class="bg-white/20 p-1 rounded-circle me-4 border border-white/30">
                             <div class="avatar-large">
-                                @Model.CurrentUser?.Username[0].ToString().ToUpper()
+                                @Model.CurrentUser?.Email[0].ToString().ToUpper()
                             </div>
                         </div>
                         <div>
-                            <h2 class="h2 mb-1 text-white fw-bold">@Model.CurrentUser?.Username</h2>
+                            <h2 class="h2 mb-1 text-white fw-bold">@Model.CurrentUser?.Email</h2>
                             <p class="mb-0 text-blue-100 uppercase tracking-widest small fw-bold">@Model.CurrentUser?.Role.Name SYSTEM ENTITY</p>
                         </div>
                     </div>

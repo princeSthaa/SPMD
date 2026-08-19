@@ -2,59 +2,147 @@
 @model SPMD.Pages.Medicines.SearchModel
 @{
     ViewData["Title"] = "Inventory Search";
+    ViewData["IsFullWidth"] = true;
 }
 
-<div class="container mt-4">
-    <div class="row align-items-center mb-5 animate__animated animate__fadeIn">
-        <div class="col-md-7">
-            <div class="d-flex align-items-center mb-2">
-                <div class="bg-secondary-container p-2 rounded-lg me-3">
-                    <span class="material-symbols-outlined text-primary">inventory_2</span>
+<div class="mt-4">
+    <div class="row g-4">
+        <!-- Left Sidebar Filters -->
+        <div class="col-lg-3 col-xl-2">
+            <div class="card border-0 shadow-sm rounded-xl overflow-hidden bg-white sticky-top" style="top: 20px;">
+                <div class="card-header bg-surface-container-low border-bottom-0 py-3 px-4">
+                    <div class="d-flex align-items-center">
+                        <span class="material-symbols-outlined text-primary me-2 fs-5">filter_list</span>
+                        <h6 class="fw-bold mb-0 text-uppercase small tracking-wider">Refine Search</h6>
+                    </div>
                 </div>
-                <h1 class="display-5 fw-bold text-primary mb-0">Clinical Inventory</h1>
-            </div>
-            <p class="text-secondary fs-5 mb-0">Real-time medication availability and manufacturer tracking.</p>
-        </div>
-        <div class="col-md-5 text-md-end">
-            <div class="d-inline-flex align-items-center bg-surface-container-high px-4 py-2 rounded-pill">
-                <span class="material-symbols-outlined text-primary me-2">update</span>
-                <span class="text-on-surface-variant small fw-bold">LAST SYNC: @DateTime.Now.ToString("HH:mm")</span>
-            </div>
-        </div>
-    </div>
+                <div class="card-body p-4">
+                    <!-- Manufacturer Filter (Checkboxes) -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted text-uppercase mb-3">Manufacturers</label>
+                        <div class="filter-options space-y-2 overflow-auto" style="max-height: 150px;">
+                            @foreach (var brand in Model.AllBrands)
+                            {
+                                <div class="form-check custom-check">
+                                    <input class="form-check-input brand-check" type="checkbox" id="brand_@brand" value="@brand">
+                                    <label class="form-check-label small fw-medium" for="brand_@brand">@brand</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
 
-    <div class="row justify-content-center mb-5">
-        <div class="col-md-10">
-            <div class="search-container card border-0 shadow-lg p-2 rounded-pill bg-white">
-                <div class="input-group input-group-lg border-0">
-                    <span class="input-group-text bg-transparent border-0 ps-4">
-                        <span class="material-symbols-outlined text-primary fs-3">search</span>
-                    </span>
-                    <input type="text" id="searchInput" value="@Model.SearchTerm" class="form-control border-0 bg-transparent fs-5 ps-2" placeholder="Search by name, generic ingredient, or company (e.g., GSK, Panadol)..." />
-                    <div id="searchSpinner" class="spinner-border spinner-border-sm text-primary position-absolute end-0 top-50 translate-middle-y me-4 d-none" role="status">
-                        <span class="visually-hidden">Loading...</span>
+                    <!-- Generic Name Filter (Checkboxes) -->
+                    <div class="mb-4 pt-3 border-top">
+                        <label class="form-label small fw-bold text-muted text-uppercase mb-3">Generic Compounds</label>
+                        <div class="filter-options space-y-2 overflow-auto" style="max-height: 150px;">
+                            @foreach (var generic in Model.AllGenerics)
+                            {
+                                <div class="form-check custom-check">
+                                    <input class="form-check-input generic-check" type="checkbox" id="gen_@generic" value="@generic">
+                                    <label class="form-check-label small fw-medium" for="gen_@generic">@generic</label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Dosage Form Filter -->
+                    <div class="mb-4 pt-3 border-top">
+                        <label class="form-label small fw-bold text-muted text-uppercase mb-3">Dosage Form</label>
+                        <div class="filter-options space-y-2">
+                            <div class="form-check custom-check">
+                                <input class="form-check-input dosage-check" type="radio" name="dosageFilter" id="allForms" value="" checked>
+                                <label class="form-check-label small fw-medium" for="allForms">All Forms</label>
+                            </div>
+                            @{
+                                var forms = new[] { "Tablet", "Capsule", "Liquid", "Injection", "Cream", "Inhaler", "Drops" };
+                                foreach (var form in forms)
+                                {
+                                    <div class="form-check custom-check">
+                                        <input class="form-check-input dosage-check" type="radio" name="dosageFilter" id="form_@form" value="@form">
+                                        <label class="form-check-label small fw-medium" for="form_@form">@form</label>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Price Filter (Range) -->
+                    <div class="mb-4 pt-3 border-top">
+                        <label class="form-label small fw-bold text-muted text-uppercase mb-3">Price Range (Rs.)</label>
+                        
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="small text-muted">Min</span>
+                                <span class="small text-muted">Max</span>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <input type="number" id="minPriceInput" class="form-control form-control-sm border-outline-variant rounded-pill text-center font-data-mono" value="0" min="0" max="5000">
+                                <input type="number" id="maxPriceInput" class="form-control form-control-sm border-outline-variant rounded-pill text-center font-data-mono" value="5000" min="0" max="5000">
+                            </div>
+                        </div>
+
+                        <div class="range-slider-container px-1">
+                            <input type="range" class="form-range mb-2" id="minPriceRange" min="0" max="5000" step="10" value="0">
+                            <input type="range" class="form-range" id="maxPriceRange" min="0" max="5000" step="10" value="5000">
+                        </div>
+                    </div>
+
+                    <!-- Controlled Substance -->
+                    <div class="mb-4 pt-3 border-top">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input controlled-check" type="checkbox" id="controlledFilter">
+                            <label class="form-check-label small fw-bold text-muted" for="controlledFilter">Controlled Only</label>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btnClearFilters" class="btn btn-link btn-sm text-decoration-none text-secondary p-0 mt-2">
+                        <span class="material-symbols-outlined fs-6 align-middle me-1">restart_alt</span>
+                        Reset All Filters
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Search Area -->
+        <div class="col-lg-9 col-xl-10">
+            <div class="row align-items-center mb-5 animate__animated animate__fadeIn">
+                <div class="col-md-7">
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="bg-secondary-container p-2 rounded-lg me-3">
+                            <span class="material-symbols-outlined text-primary">inventory_2</span>
+                        </div>
+                        <h1 class="h2 fw-bold text-primary mb-0">Clinical Inventory</h1>
+                    </div>
+                    <p class="text-secondary mb-0">Real-time medication availability and manufacturer tracking.</p>
+                </div>
+                <div class="col-md-5 text-md-end">
+                    <div class="d-inline-flex align-items-center bg-white border px-4 py-2 rounded-pill shadow-sm">
+                        <span class="material-symbols-outlined text-primary me-2">update</span>
+                        <span class="text-on-surface-variant small fw-bold uppercase">Last Sync: @DateTime.Now.ToString("hh:mm tt")</span>
                     </div>
                 </div>
             </div>
-            <div class="d-flex justify-content-center gap-4 mt-3">
-                <div class="d-flex align-items-center small text-on-surface-variant">
-                    <span class="material-symbols-outlined text-success fs-6 me-1">check_circle</span>
-                    <span>Generic Matching</span>
-                </div>
-                <div class="d-flex align-items-center small text-on-surface-variant">
-                    <span class="material-symbols-outlined text-success fs-6 me-1">check_circle</span>
-                    <span>Brand Tracking</span>
-                </div>
-                <div class="d-flex align-items-center small text-on-surface-variant">
-                    <span class="material-symbols-outlined text-success fs-6 me-1">check_circle</span>
-                    <span>Live Stock</span>
+
+            <div class="row mb-5">
+                <div class="col-12">
+                    <div class="search-container card border-0 shadow-sm p-2 rounded-pill bg-white">
+                        <div class="input-group input-group-lg border-0">
+                            <span class="input-group-text bg-transparent border-0 ps-4">
+                                <span class="material-symbols-outlined text-primary fs-3">search</span>
+                            </span>
+                            <input type="text" id="searchInput" value="@Model.SearchTerm" class="form-control border-0 bg-transparent fs-5 ps-2" placeholder="Search by name, generic ingredient, or company (e.g., GSK, Panadol)..." />
+                            <div id="searchSpinner" class="spinner-border spinner-border-sm text-primary position-absolute end-0 top-50 translate-middle-y me-4 d-none" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <div id="searchResults" class="animate__animated animate__fadeIn">
-        <partial name="_MedicineSearchResults" model="Model.SearchResults" />
+            <div id="searchResults" class="animate__animated animate__fadeIn">
+                <partial name="_MedicineSearchResults" model="Model.SearchResults" />
+            </div>
+        </div>
     </div>
 </div>
 
@@ -64,27 +152,132 @@
             const searchInput = document.getElementById('searchInput');
             const resultsContainer = document.getElementById('searchResults');
             const spinner = document.getElementById('searchSpinner');
+            
+            const minPriceRange = document.getElementById('minPriceRange');
+            const maxPriceRange = document.getElementById('maxPriceRange');
+            const minPriceInput = document.getElementById('minPriceInput');
+            const maxPriceInput = document.getElementById('maxPriceInput');
+            
+            const btnClear = document.getElementById('btnClearFilters');
             let timeout = null;
 
-            searchInput.addEventListener('input', function() {
-                clearTimeout(timeout);
+            async function performSearch() {
                 spinner.classList.remove('d-none');
                 
-                timeout = setTimeout(async () => {
-                    const searchTerm = searchInput.value;
-                    try {
-                        const response = await fetch(`?handler=SearchPartial&searchTerm=${encodeURIComponent(searchTerm)}`);
-                        if (response.ok) {
-                            const html = await response.text();
-                            resultsContainer.innerHTML = html;
-                        }
-                    } catch (error) {
-                        console.error('Search error:', error);
-                    } finally {
-                        spinner.classList.add('d-none');
+                const searchTerm = searchInput.value;
+                const dosageForm = document.querySelector('.dosage-check:checked')?.value || '';
+                const isControlled = document.getElementById('controlledFilter').checked;
+                const minPrice = minPriceRange.value;
+                const maxPrice = maxPriceRange.value;
+
+                const brands = Array.from(document.querySelectorAll('.brand-check:checked')).map(cb => cb.value);
+                const generics = Array.from(document.querySelectorAll('.generic-check:checked')).map(cb => cb.value);
+                
+                try {
+                    const params = new URLSearchParams({
+                        handler: 'SearchPartial',
+                        searchTerm: searchTerm,
+                        dosageForm: dosageForm,
+                        minPrice: minPrice,
+                        maxPrice: maxPrice,
+                        isControlled: isControlled
+                    });
+
+                    brands.forEach(b => params.append('brands', b));
+                    generics.forEach(g => params.append('generics', g));
+                    
+                    const response = await fetch(`?${params.toString()}`);
+                    if (response.ok) {
+                        const html = await response.text();
+                        resultsContainer.innerHTML = html;
                     }
-                }, 300); // 300ms debounce
+                } catch (error) {
+                    console.error('Search error:', error);
+                } finally {
+                    spinner.classList.add('d-none');
+                }
+            }
+
+            function debounceSearch() {
+                clearTimeout(timeout);
+                timeout = setTimeout(performSearch, 300);
+            }
+
+            // State management for last valid values
+            let lastMin = 0;
+            let lastMax = 5000;
+
+            // Strict Validation & Sync
+            minPriceInput.addEventListener('input', function() {
+                let val = parseInt(this.value);
+                const maxVal = parseInt(maxPriceInput.value);
+                
+                if (this.value === '') return; // Allow clearing for typing
+
+                if (isNaN(val) || val < 0 || val > maxVal) {
+                    this.value = lastMin;
+                } else {
+                    lastMin = val;
+                    minPriceRange.value = val;
+                    debounceSearch();
+                }
             });
+
+            maxPriceInput.addEventListener('input', function() {
+                let val = parseInt(this.value);
+                const minVal = parseInt(minPriceInput.value);
+                
+                if (this.value === '') return; // Allow clearing for typing
+
+                if (isNaN(val) || val > 5000 || val < minVal) {
+                    this.value = lastMax;
+                } else {
+                    lastMax = val;
+                    maxPriceRange.value = val;
+                    debounceSearch();
+                }
+            });
+
+            // Sync Sliders
+            minPriceRange.addEventListener('input', function() {
+                const val = parseInt(this.value);
+                const maxVal = parseInt(maxPriceRange.value);
+                
+                if (val > maxVal) {
+                    this.value = maxVal;
+                }
+                minPriceInput.value = this.value;
+                lastMin = parseInt(this.value);
+                debounceSearch();
+            });
+
+            maxPriceRange.addEventListener('input', function() {
+                const val = parseInt(this.value);
+                const minVal = parseInt(minPriceRange.value);
+                
+                if (val < minVal) {
+                    this.value = minVal;
+                }
+                maxPriceInput.value = this.value;
+                lastMax = parseInt(this.value);
+                debounceSearch();
+            });
+
+            searchInput.addEventListener('input', debounceSearch);
+            
+            document.querySelectorAll('.brand-check, .generic-check, .dosage-check, .controlled-check')
+                    .forEach(el => el.addEventListener('change', performSearch));
+
+            btnClear.onclick = function() {
+                searchInput.value = '';
+                minPriceRange.value = 0;
+                minPriceInput.value = 0;
+                maxPriceRange.value = 5000;
+                maxPriceInput.value = 5000;
+                document.querySelectorAll('.brand-check, .generic-check, .controlled-check').forEach(cb => cb.checked = false);
+                document.getElementById('allForms').checked = true;
+                performSearch();
+            };
         });
     </script>
 }

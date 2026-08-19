@@ -1,221 +1,130 @@
 @page
 @model SPMD.Pages.Account.LoginModel
 @{
-  ViewData["Title"] = "Clinical Login";
-  Layout = null;
+    ViewData["Title"] = "Clinical Login";
+    Layout = null;
 }
 
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>@ViewData["Title"] - SPMD</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <link
-  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap"
-  rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-        rel="stylesheet" />
-  <script>
-    tailwind.config = {
-    theme: {
-    extend: {
-    colors: {
-    "primary": "#00236f",
-    "primary-container": "#1e3a8a",
-    "on-primary": "#ffffff",
-    "surface": "#faf8ff",
-    "on-surface": "#1a1b21",
-    "on-surface-variant": "#444651",
-    "outline": "#757682",
-    "outline-variant": "#c5c5d3",
-    "secondary": "#505f76",
-    "secondary-container": "#d0e1fb",
-    "surface-container-low": "#f4f3fa",
-    "surface-container-lowest": "#ffffff"
-    }
-    }
-    }
-    }
-  </script>
-  <style>
-    .material-symbols-outlined {
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-    }
-
-    body {
-    font-family: 'Inter', sans-serif;
-    }
-  </style>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SPMD</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
 </head>
 
-<body class="bg-surface text-on-surface min-h-screen flex antialiased">
-  <!-- Left Panel: Visual Hero -->
-  <div class="hidden lg:flex lg:w-1/2 relative bg-primary-container overflow-hidden">
-    <img src="https://images.unsplash.com/photo-1585435557343-3b092031a831?auto=format&fit=crop&q=80&w=2070"
-         alt="Healthcare Background" class="absolute inset-0 w-full h-full object-cover opacity-40 mix-blend-overlay" />
-    <div
-      class="relative z-10 flex flex-col justify-end p-12 w-full bg-gradient-to-t from-primary/90 to-transparent h-full">
-      <div class="mb-8">
-        <span class="material-symbols-outlined text-on-primary text-[48px]" style="font-variation-settings: 'FILL' 1;">
-          lock_open
-        </span>
-      </div>
-      <h1 class="text-5xl font-bold text-on-primary mb-4">Precision Access.</h1>
-      <p class="text-xl text-blue-100 max-w-md">
-        Secure clinical portal for authorized healthcare providers and patient services.
-      </p>
-    </div>
-  </div>
-
-  <!-- Right Panel: Login Form -->
-  <div class="w-full lg:w-1/2 flex flex-col justify-center px-6 py-12 lg:px-24 bg-surface relative">
-    <div class="w-full max-w-md mx-auto">
-      <!-- Brand Header -->
-      <div class="flex items-center gap-2 mb-10">
-        <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-          <span class="material-symbols-outlined text-on-primary text-[20px]">vaccines</span>
-        </div>
-        <span class="text-xl text-primary font-bold tracking-tight">SPMD</span>
-      </div>
-
-      <!-- Form Headers -->
-      <div class="mb-8">
-        <h2 class="text-3xl font-bold text-on-surface mb-2">Professional Login</h2>
-        <p class="text-on-surface-variant">Sign in to your clinical workspace.</p>
-      </div>
-
-      <form method="post" class="space-y-6">
-        <div asp-validation-summary="ModelOnly" class="text-red-600 text-sm"></div>
-        
-        @if (!string.IsNullOrEmpty(Model.SuccessMessage))
-        {
-            <div class="bg-green-50 border-l-4 border-green-500 p-4 mb-4">
-                <p class="text-green-700 text-sm">@Model.SuccessMessage</p>
+<body class="auth-body">
+    <!-- Left Panel: Visual Hero -->
+    <div class="auth-left-panel">
+        <img src="https://images.unsplash.com/photo-1585435557343-3b092031a831?auto=format&fit=crop&q=80&w=2070"
+             alt="Healthcare Background" class="hero-image" />
+        <div class="hero-overlay">
+            <div style="margin-bottom: 2rem;">
+                <span class="material-symbols-outlined text-hero-title" style="font-size: 48px; font-variation-settings: 'FILL' 1;">
+                    lock_open
+                </span>
             </div>
-        }
-
-        <!-- Role Selection (Visual Context) -->
-        <div class="pt-2">
-          <label class="block text-xs font-semibold uppercase tracking-wider text-on-surface mb-2">Select Your
-            Workspace</label>
-            <div class="grid grid-cols-3 gap-3" id="roleSelector">
-              <label class="cursor-pointer">
-                <input type="radio" asp-for="Input.RoleId" value="2" class="peer sr-only" checked />
-                <div
-                  class="flex flex-col items-center justify-center py-3 px-2 border border-outline-variant rounded-lg bg-surface-container-lowest peer-checked:border-primary peer-checked:bg-secondary-container/20 peer-checked:ring-1 peer-checked:ring-primary transition-all text-center">
-                  <span class="material-symbols-outlined text-secondary mb-1 peer-checked:text-primary">stethoscope</span>
-                  <span class="text-xs font-medium text-on-surface-variant peer-checked:text-primary">Doctor</span>
-                </div>
-              </label>
-              <label class="cursor-pointer">
-                <input type="radio" asp-for="Input.RoleId" value="1" class="peer sr-only" />
-                <div
-                  class="flex flex-col items-center justify-center py-3 px-2 border border-outline-variant rounded-lg bg-surface-container-lowest peer-checked:border-primary peer-checked:bg-secondary-container/20 peer-checked:ring-1 peer-checked:ring-primary transition-all text-center">
-                  <span
-                  class="material-symbols-outlined text-secondary mb-1 peer-checked:text-primary">prescriptions</span>
-                  <span class="text-xs font-medium text-on-surface-variant peer-checked:text-primary">Pharma</span>
-                </div>
-              </label>
-              <label class="cursor-pointer">
-                <input type="radio" asp-for="Input.RoleId" value="4" class="peer sr-only" />
-                <div
-                  class="flex flex-col items-center justify-center py-3 px-2 border border-outline-variant rounded-lg bg-surface-container-lowest peer-checked:border-primary peer-checked:bg-secondary-container/20 peer-checked:ring-1 peer-checked:ring-primary transition-all text-center">
-                  <span class="material-symbols-outlined text-secondary mb-1 peer-checked:text-primary">person</span>
-                  <span class="text-xs font-medium text-on-surface-variant peer-checked:text-primary">Patient</span>
-                </div>
-              </label>
-            </div>
-          </div>
-
-          <!-- Username -->
-          <div>
-            <label asp-for="Input.Username"
-                   class="block text-xs font-semibold uppercase tracking-wider text-on-surface mb-1">Account ID /
-              Username</label>
-              <div class="relative">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <span class="material-symbols-outlined text-outline text-sm">person</span>
-                </div>
-                <input asp-for="Input.Username" id="usernameInput"
-                       class="w-full pl-10 pr-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all shadow-sm"
-                       placeholder="Enter clinician ID (e.g., dr_smith)" />
-              </div>
-              <span asp-validation-for="Input.Username" class="text-red-600 text-xs mt-1"></span>
-            </div>
-
-            <!-- Password -->
-            <div>
-              <div class="flex justify-between items-baseline mb-1">
-                <label asp-for="Input.Password"
-                       class="block text-xs font-semibold uppercase tracking-wider text-on-surface">Password</label>
-                <a asp-page="/Account/ForgotPassword"
-                   class="text-[11px] font-semibold text-primary hover:underline uppercase tracking-wider">Forgot?</a>
-
-              </div>
-              <div class="relative">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <span class="material-symbols-outlined text-outline text-sm">lock</span>
-                </div>
-                <input asp-for="Input.Password" type="password"
-                       class="w-full pl-10 pr-3 py-2 bg-surface-container-lowest border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all shadow-sm"
-                       placeholder="••••••••" />
-              </div>
-              <span asp-validation-for="Input.Password" class="text-red-600 text-xs mt-1"></span>
-            </div>
-
-            <!-- Submit Button -->
-            <button type="submit"
-                    class="w-full flex justify-center items-center gap-2 bg-primary text-on-primary py-3 px-4 rounded-lg text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors shadow-sm mt-8">
-              Authorize Access
-              <span class="material-symbols-outlined text-[18px]">key</span>
-            </button>
-          </form>
-
-          <!-- Footer Links -->
-          <div class="mt-8 text-center">
-            <p class="text-sm text-on-surface-variant">
-              New to the system?
-              <a asp-page="./Register" class="font-semibold text-primary hover:underline">Create a clinical account</a>
+            <h1 class="text-hero-title">Precision Access.</h1>
+            <p class="text-hero-subtitle">
+                Secure clinical portal for authorized healthcare providers and patient services.
             </p>
-          </div>
         </div>
-      </div>
+    </div>
 
-      <script>
+    <!-- Right Panel: Login Form -->
+    <div class="auth-right-panel">
+        <div class="auth-form-container">
+            <!-- Brand Header -->
+            <div class="brand-header">
+                <div class="brand-icon">
+                    <span class="material-symbols-outlined text-hero-title" style="font-size: 20px;">vaccines</span>
+                </div>
+                <span class="brand-text">SPMD</span>
+            </div>
+
+            <!-- Form Headers -->
+            <div style="margin-bottom: 2rem;">
+                <h2 class="text-h2">Professional Login</h2>
+                <p class="text-muted-p">Sign in to your clinical workspace.</p>
+            </div>
+
+            <form method="post" class="auth-form">
+                <div asp-validation-summary="ModelOnly" class="text-error text-sm"></div>
+
+                @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+                {
+                    <div class="alert-success">
+                        <p class="text-success text-sm">@Model.SuccessMessage</p>
+                    </div>
+                }
+
+                <!-- Email -->
+                <div>
+                    <label asp-for="Input.Email" class="label-caps">Clinical Email Address</label>
+                    <div class="input-wrapper">
+                        <div class="input-icon">
+                            <span class="material-symbols-outlined" style="font-size: 1.25rem;">mail</span>
+                        </div>
+                        <input asp-for="Input.Email" id="emailInput" class="auth-input" placeholder="Enter clinical email (e.g. john@hospital.org)" required />
+                    </div>
+                    <span asp-validation-for="Input.Email" class="text-error text-xs" style="margin-top: 0.25rem; display: block;"></span>
+                </div>
+
+                <!-- Password -->
+                <div>
+                    <div style="margin-bottom: 0.25rem;">
+                        <label asp-for="Input.Password" class="label-caps">Password</label>
+                    </div>
+                    <div class="input-wrapper">
+                        <div class="input-icon">
+                            <span class="material-symbols-outlined" style="font-size: 1.25rem;">lock</span>
+                        </div>
+                        <input asp-for="Input.Password" id="passwordInput" type="password" class="auth-input" placeholder="••••••••" required />
+                    </div>
+                    <div style="margin-top: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+                        <span asp-validation-for="Input.Password" class="text-error text-xs"></span>
+                        <a asp-page="/Account/ForgotPassword" class="link-primary" style="font-size: 11px; text-transform: uppercase; margin-left: auto;">Forgot Password?</a>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" id="loginSubmit" class="btn-auth-submit">
+                    Authorize Access
+                    <span class="material-symbols-outlined" style="font-size: 18px;">key</span>
+                </button>
+            </form>
+
+            <!-- Footer Links -->
+            <div style="margin-top: 2rem; text-align: center;">
+            </div>
+        </div>
+    </div>
+
+    <script>
         document.addEventListener('DOMContentLoaded', function () {
-        const roleRadios = document.querySelectorAll('input[name="Input.RoleId"]');
-        const usernameInput = document.getElementById('usernameInput');
-        const roleSelector = document.getElementById('roleSelector');
-        const roleLabel = roleSelector.previousElementSibling;
+            const emailInput = document.getElementById('emailInput');
+            const passwordInput = document.getElementById('passwordInput');
 
-        const placeholders = {
-        '2': 'Enter clinician ID (e.g., dr_smith)',
-        '1': 'Enter pharmacy ID (e.g., ph_jones)',
-        '4': 'Enter Health ID or username (e.g., jdoe)'
-        };
+            // Smart Navigation: Enter key handling
+            emailInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    if (this.value.trim() !== '') {
+                        e.preventDefault(); // Prevent immediate submission
+                        passwordInput.focus();
+                    }
+                }
+            });
+        });
+    </script>
+</body>
 
-        roleRadios.forEach(radio => {
-        radio.addEventListener('change', function () {
-        if (this.checked) {
-        usernameInput.placeholder = placeholders[this.value];
-        }
-        });
-        });
-
-        usernameInput.addEventListener('input', function() {
-          if (this.value.toLowerCase() === 'admin') {
-            roleSelector.classList.add('hidden');
-            roleLabel.classList.add('hidden');
-          } else {
-            roleSelector.classList.remove('hidden');
-            roleLabel.classList.remove('hidden');
-          }
-        });
-        });
-      </script>
-    </body>
-
-  </html>
+</html>

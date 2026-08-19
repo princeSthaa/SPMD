@@ -18,26 +18,14 @@ namespace SPMD.Pages.Account
         [BindProperty]
         public RegisterDto Input { get; set; } = new();
 
-        public void OnGet()
+        public IActionResult OnGet()
         {
-            Input.BirthDate = DateTime.Today;
+            return RedirectToPage("./Login");
         }
 
-        public async Task<IActionResult> OnPostAsync()
+        public IActionResult OnPost()
         {
-            if (!ModelState.IsValid)
-            {
-                return Page();
-            }
-
-            var user = await _authService.RegisterAsync(Input);
-            if (user == null)
-            {
-                ModelState.AddModelError(string.Empty, "Username already exists or registration failed.");
-                return Page();
-            }
-
-            return RedirectToPage("./VerifyEmail", new { email = user.Email });
+            return RedirectToPage("./Login");
         }
     }
 }

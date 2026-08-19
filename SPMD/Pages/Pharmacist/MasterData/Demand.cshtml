@@ -1,0 +1,211 @@
+@page
+@model SPMD.Pages.Pharmacist.MasterData.DemandModel
+@{
+    ViewData["Title"] = "Demand Procurement";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="row align-items-center mb-5 animate__animated animate__fadeIn">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center mb-2">
+                <div class="bg-primary p-2 rounded-lg me-3">
+                    <span class="material-symbols-outlined text-white fs-3">shopping_cart</span>
+                </div>
+                <h1 class="display-5 fw-bold text-primary mb-0">Demand & Procurement</h1>
+            </div>
+            <p class="text-secondary fs-5 mb-0">Generate purchase orders and demand stock from authorized suppliers.</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a asp-page="/Pharmacist/MasterData/Index" class="btn btn-outline-secondary px-4 py-2 rounded-pill fw-bold">
+                <span class="material-symbols-outlined align-middle fs-5 me-1">arrow_back</span> Master Data
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-5 animate__animated animate__fadeInLeft">
+            <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+                <div class="card-header bg-surface-container-low border-bottom p-4">
+                    <h5 class="text-primary fw-bold mb-0 d-flex align-items-center">
+                        <span class="material-symbols-outlined me-2">post_add</span> Create Purchase Order
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" id="poForm">
+                        <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                        <div class="mb-4">
+                            <label class="form-label small text-muted uppercase fw-bold">Select Supplier</label>
+                            <select asp-for="SelectedSupplierId" class="form-select border-outline-variant" required>
+                                <option value="">-- Choose Supplier --</option>
+                                @foreach (var s in Model.Suppliers)
+                                {
+                                    <option value="@s.SupplierId">@s.Name (PAN: @s.TaxId)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3 d-flex justify-content-between align-items-center">
+                            <label class="form-label small text-muted uppercase fw-bold mb-0">Order Items</label>
+                            <button type="button" id="addItemBtn" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                <span class="material-symbols-outlined align-middle fs-6">add</span> Add Item
+                            </button>
+                        </div>
+
+                        <div id="itemsContainer">
+                            @for (int i = 0; i < Model.OrderItems.Count; i++)
+                            {
+                                <div class="item-row row g-2 mb-3 pb-3 border-bottom border-light align-items-end">
+                                    <div class="col-12 col-xl-5">
+                                        <small class="text-muted fw-bold">Medicine</small>
+                                        <select name="OrderItems[@i].MedicineId" class="form-select border-outline-variant" required>
+                                            <option value="">Select...</option>
+                                            @foreach(var m in Model.Medicines)
+                                            {
+                                                <option value="@m.MedicineId">@m.MedicineName (@(m.Brand?.Name ?? "Gen"))</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-xl-3">
+                                        <small class="text-muted fw-bold">Qty</small>
+                                        <input type="number" name="OrderItems[@i].Quantity" class="form-control border-outline-variant font-data-mono" required min="1" value="100" />
+                                    </div>
+                                    <div class="col-6 col-xl-3">
+                                        <small class="text-muted fw-bold">Unit Price</small>
+                                        <input type="number" step="0.01" name="OrderItems[@i].UnitPrice" class="form-control border-outline-variant font-data-mono" required min="0" value="0.00" />
+                                    </div>
+                                    <div class="col-12 col-xl-1 text-end text-xl-center">
+                                        <button type="button" class="btn btn-sm btn-outline-danger remove-item-btn"><span class="material-symbols-outlined align-middle fs-6">delete</span></button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold mt-3 py-3 shadow-sm">
+                            <span class="material-symbols-outlined align-middle me-2">send</span> Submit Purchase Order
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7 animate__animated animate__fadeInRight">
+            <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+                <div class="card-header bg-surface-container-low border-bottom p-4">
+                    <h5 class="text-primary fw-bold mb-0 d-flex align-items-center">
+                        <span class="material-symbols-outlined me-2">receipt_long</span> Purchase Order History
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="bg-light small uppercase text-muted">
+                                <tr>
+                                    <th class="ps-4">PO Number</th>
+                                    <th>Date</th>
+                                    <th>Supplier</th>
+                                    <th>Total Value</th>
+                                    <th>Status</th>
+                                    <th class="pe-4 text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var po in Model.PurchaseOrders)
+                                {
+                                    var total = po.Items.Sum(i => i.QuantityOrdered * i.UnitCost);
+                                    <tr>
+                                        <td class="ps-4 text-primary fw-bold font-data-mono">PO-#@po.PurchaseOrderId.ToString("D4")</td>
+                                        <td class="text-muted">@po.OrderDate.ToString("MMM dd, yyyy")</td>
+                                        <td class="fw-bold">@po.Supplier?.Name</td>
+                                        <td class="font-data-mono">Rs. @total.ToString("N2")</td>
+                                        <td>
+                                            @if(po.Status == SPMD.Models.PurchaseOrderStatus.Draft) {
+                                                <span class="badge bg-warning-container text-warning-dark border-warning">DRAFT</span>
+                                            } else if (po.Status == SPMD.Models.PurchaseOrderStatus.FullyReceived) {
+                                                <span class="badge bg-success-container text-success border-success">RECEIVED</span>
+                                            } else {
+                                                <span class="badge bg-secondary">@po.Status.ToString().ToUpper()</span>
+                                            }
+                                        </td>
+                                        <td class="pe-4 text-end">
+                                            @if (po.Status == SPMD.Models.PurchaseOrderStatus.Sent)
+                                            {
+                                                <a asp-page="/Pharmacist/Procurement/Receive" asp-route-poId="@po.PurchaseOrderId" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm d-flex align-items-center">
+                                                    <span class="material-symbols-outlined fs-6 me-1">inventory</span> Receive (GRN)
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">@po.Status</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                                @if(!Model.PurchaseOrders.Any())
+                                {
+                                    <tr><td colspan="6" class="text-center py-4 text-muted">No purchase orders found.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .rounded-xl { border-radius: 1rem !important; }
+    .uppercase { text-transform: uppercase; }
+    .font-data-mono { font-family: var(--font-family-mono); }
+    .bg-warning-container { background-color: #fffbeb; color: #92400e; }
+    .border-warning { border: 1px solid #fde68a; }
+    .text-warning-dark { color: #854d0e; }
+    .bg-success-container { background-color: #ecfdf5; color: #065f46; }
+    .border-success { border: 1px solid #a7f3d0; }
+</style>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            let itemIndex = 1;
+            
+            document.getElementById('addItemBtn').addEventListener('click', function() {
+                const container = document.getElementById('itemsContainer');
+                const firstRow = container.querySelector('.item-row');
+                
+                if(firstRow) {
+                    const newRow = firstRow.cloneNode(true);
+                    
+                    // Update name attributes to reflect new index
+                    newRow.querySelectorAll('select, input').forEach(input => {
+                        const oldName = input.getAttribute('name');
+                        if(oldName) {
+                            const newName = oldName.replace(/\[\d+\]/, `[${itemIndex}]`);
+                            input.setAttribute('name', newName);
+                        }
+                        if(input.tagName === 'INPUT') {
+                            if(input.type === 'number' && input.name.includes('Quantity')) input.value = 100;
+                            else if(input.type === 'number') input.value = '0.00';
+                            else input.value = '';
+                        }
+                    });
+                    
+                    container.appendChild(newRow);
+                    itemIndex++;
+                }
+            });
+
+            document.getElementById('itemsContainer').addEventListener('click', function(e) {
+                if(e.target.closest('.remove-item-btn')) {
+                    const rows = this.querySelectorAll('.item-row');
+                    if(rows.length > 1) {
+                        e.target.closest('.item-row').remove();
+                    } else {
+                        alert("You must have at least one item in the order.");
+                    }
+                }
+            });
+        });
+    </script>
+}

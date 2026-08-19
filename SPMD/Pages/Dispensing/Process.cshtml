@@ -121,7 +121,7 @@
                                                                 double deduct = Math.Min(batch.QuantityAvailable, remaining);
                                                                 if (deduct <= 0 && remaining <= 0) break;
                                                                 <tr>
-                                                                    <td class="py-2"><span class="bg-white px-2 py-1 rounded border">@batch.BatchNumber</span></td>
+                                                                    <td class="py-2"><span class="bg-white px-2 py-1 rounded border">@batch.SystemBatchNumber</span></td>
                                                                     <td class="py-2 @(batch.ExpiryDate < DateTime.UtcNow.AddMonths(3) ? "text-error fw-bold" : "text-on-surface")">
                                                                         @batch.ExpiryDate.ToString("MMM yyyy")
                                                                     </td>

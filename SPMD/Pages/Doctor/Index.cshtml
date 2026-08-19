@@ -77,6 +77,10 @@
                                             {
                                                 <span class="badge bg-success">Issued</span>
                                             }
+                                            else if (p.Status == SPMD.Models.PrescriptionStatus.PartiallyDispensed)
+                                            {
+                                                <span class="badge bg-info-container text-info border-info px-3">Partially Dispensed</span>
+                                            }
                                             else if (p.Status == SPMD.Models.PrescriptionStatus.Dispensed)
                                             {
                                                 <span class="badge bg-info text-dark">Dispensed</span>

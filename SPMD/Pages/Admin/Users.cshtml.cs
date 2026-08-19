@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SPMD.Data;
 using SPMD.Models;
+using SPMD.Services;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Claims;
@@ -15,19 +16,24 @@ namespace SPMD.Pages.Admin
     public class UsersModel : PageModel
     {
         private readonly AppDbContext _context;
+        private readonly AuthService _authService;
 
-        public UsersModel(AppDbContext context)
+        public UsersModel(AppDbContext context, AuthService authService)
         {
             _context = context;
+            _authService = authService;
         }
 
         public List<User> Users { get; set; } = new();
+
+        [BindProperty]
+        public RegisterDto NewUser { get; set; } = new();
 
         public async Task OnGetAsync()
         {
             Users = await _context.Users
                 .Include(u => u.Role)
-                .OrderBy(u => u.Username)
+                .OrderBy(u => u.Email)
                 .ToListAsync();
         }
 
@@ -49,16 +55,26 @@ namespace SPMD.Pages.Admin
                     return RedirectToPage();
                 }
 
-                // If the user has a doctor profile, remove it too
-                var doctor = await _context.Doctors.FirstOrDefaultAsync(d => d.UserId == userId);
-                if (doctor != null) _context.Doctors.Remove(doctor);
+                try
+                {
+                    // If the user has a doctor profile, remove it too
+                    var doctor = await _context.Doctors.FirstOrDefaultAsync(d => d.UserId == userId);
+                    if (doctor != null) _context.Doctors.Remove(doctor);
 
-                var pharmacist = await _context.Pharmacists.FirstOrDefaultAsync(ph => ph.UserId == userId);
-                if (pharmacist != null) _context.Pharmacists.Remove(pharmacist);
+                    var pharmacist = await _context.Pharmacists.FirstOrDefaultAsync(ph => ph.UserId == userId);
+                    if (pharmacist != null) _context.Pharmacists.Remove(pharmacist);
 
-                _context.Users.Remove(user);
-                await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = $"User {user.Username} deleted successfully.";
+                    var patient = await _context.Patients.FirstOrDefaultAsync(p => p.UserId == userId);
+                    if (patient != null) _context.Patients.Remove(patient);
+
+                    _context.Users.Remove(user);
+                    await _context.SaveChangesAsync();
+                    TempData["SuccessMessage"] = $"User {user.Email} deleted successfully.";
+                }
+                catch (DbUpdateException)
+                {
+                    TempData["ErrorMessage"] = $"Cannot delete {user.Email} because this account has associated clinical records (Prescriptions, Audit Logs, etc.). Try deactivating the account instead.";
+                }
             }
             return RedirectToPage();
         }
@@ -83,9 +99,54 @@ namespace SPMD.Pages.Admin
 
                 user.IsActive = !user.IsActive;
                 await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = $"User {user.Username} {(user.IsActive ? "activated" : "deactivated")} successfully.";
+                TempData["SuccessMessage"] = $"User {user.Email} {(user.IsActive ? "activated" : "deactivated")} successfully.";
             }
             return RedirectToPage();
+        }
+
+        public async Task<IActionResult> OnPostCreateUserAsync()
+        {
+            if (!User.IsInRole("SuperAdmin") && !User.IsInRole("Admin"))
+            {
+                return Forbid();
+            }
+
+            if (!ModelState.IsValid)
+            {
+                Users = await _context.Users
+                    .Include(u => u.Role)
+                    .OrderBy(u => u.Email)
+                    .ToListAsync();
+                return Page();
+            }
+
+            var targetRole = await _context.Roles.FirstOrDefaultAsync(r => r.RoleId == NewUser.RoleId);
+            if (targetRole == null || targetRole.Name == RoleName.Patient || targetRole.Name == RoleName.SuperAdmin)
+            {
+                ModelState.AddModelError(string.Empty, "Invalid role selected. Admins can only create Doctor, Pharmacist, or Admin accounts.");
+                Users = await _context.Users
+                    .Include(u => u.Role)
+                    .OrderBy(u => u.Email)
+                    .ToListAsync();
+                return Page();
+            }
+
+            var user = await _authService.RegisterAsync(NewUser);
+            if (user != null)
+            {
+                user.IsActive = true; // Auto-activate Admin-created accounts
+                await _context.SaveChangesAsync();
+
+                TempData["SuccessMessage"] = $"Staff account for {user.Email} created successfully.";
+                return RedirectToPage();
+            }
+
+            ModelState.AddModelError(string.Empty, "User creation failed. Email might already exist.");
+            Users = await _context.Users
+                .Include(u => u.Role)
+                .OrderBy(u => u.Email)
+                .ToListAsync();
+            return Page();
         }
     }
 }

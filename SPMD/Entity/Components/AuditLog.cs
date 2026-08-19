@@ -1,7 +1,9 @@
 namespace SPMD.Models
 {
-  public class AuditLog
+  public class AuditLog : IMustHaveTenant
   {
+        public int TenantId { get; set; }
+        public Tenant? Tenant { get; set; }
     public int AuditLogId { get; set; }
     public string EntityName { get; set; } = string.Empty;
     public string EntityId { get; set; } = string.Empty;
@@ -12,3 +14,4 @@ namespace SPMD.Models
     public string? Details { get; set; }
   }
 }
+

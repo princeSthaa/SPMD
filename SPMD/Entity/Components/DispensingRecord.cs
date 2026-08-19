@@ -3,8 +3,10 @@ using SPMD.Models;
 
 namespace SPMD.Models
 {
-  public class DispensingRecord
+  public class DispensingRecord : IMustHaveTenant
   {
+        public int TenantId { get; set; }
+        public Tenant? Tenant { get; set; }
     public int DispensingRecordId { get; set; }
     public DateTime DispensedAt { get; set; } = DateTime.UtcNow;
     public double QuantityDispensed { get; set; } = 0.0;
@@ -18,7 +20,14 @@ namespace SPMD.Models
     public int PatientId { get; set; }
     public Patient? Patient { get; set; }
 
-    public int PharmacistId { get; set; }
+    public int? PharmacistId { get; set; }
     public Pharmacist? Pharmacist { get; set; }
+
+    public int? DoctorId { get; set; }
+    public Doctor? Doctor { get; set; }
+
+    public int DispensedByUserId { get; set; }
+    public User? DispensedByUser { get; set; }
   }
 }
+

@@ -1,10 +1,27 @@
 using Microsoft.EntityFrameworkCore;
 using SPMD.Models;
+using SPMD.Services;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
 namespace SPMD.Data;
 
 public class AppDbContext : DbContext
 {
-  public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+  private readonly ITenantProvider _tenantProvider;
+  public int? CurrentTenantId => _tenantProvider?.GetTenantId();
+
+  public AppDbContext(DbContextOptions<AppDbContext> options, ITenantProvider tenantProvider) : base(options) 
+  { 
+      _tenantProvider = tenantProvider;
+  }
+
+  // Parameterless constructor for EF Core tooling/migrations if needed
+  public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) 
+  { 
+      _tenantProvider = null!;
+  }
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
@@ -50,6 +67,20 @@ public class AppDbContext : DbContext
         .HasForeignKey(dr => dr.PharmacistId)
         .OnDelete(DeleteBehavior.Restrict);
 
+    // DispensingRecord -> User (audit trail)
+    modelBuilder.Entity<DispensingRecord>()
+        .HasOne(dr => dr.DispensedByUser)
+        .WithMany()
+        .HasForeignKey(dr => dr.DispensedByUserId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    // DispensingRecord -> Doctor (optional)
+    modelBuilder.Entity<DispensingRecord>()
+        .HasOne(dr => dr.Doctor)
+        .WithMany(d => d.DispensingRecords)
+        .HasForeignKey(dr => dr.DoctorId)
+        .OnDelete(DeleteBehavior.Restrict);
+
     // MedicineBatch -> Medicine (prevent cascade)
     modelBuilder.Entity<MedicineBatch>()
         .HasOne(mb => mb.Medicine)
@@ -57,8 +88,62 @@ public class AppDbContext : DbContext
         .HasForeignKey(mb => mb.MedicineId)
         .OnDelete(DeleteBehavior.Restrict);
 
+    // NEW RELATIONS FOR ENTERPRISE SCHEMA
+    modelBuilder.Entity<PurchaseOrder>()
+        .HasOne(po => po.Supplier)
+        .WithMany()
+        .HasForeignKey(po => po.SupplierId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    modelBuilder.Entity<PurchaseOrder>()
+        .HasOne(po => po.CreatedByUser)
+        .WithMany()
+        .HasForeignKey(po => po.CreatedByUserId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    modelBuilder.Entity<PurchaseOrderItem>()
+        .HasOne(poi => poi.PurchaseOrder)
+        .WithMany(po => po.Items)
+        .HasForeignKey(poi => poi.PurchaseOrderId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    modelBuilder.Entity<PurchaseOrderItem>()
+        .HasOne(poi => poi.Medicine)
+        .WithMany()
+        .HasForeignKey(poi => poi.MedicineId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    modelBuilder.Entity<GoodsReceipt>()
+        .HasOne(gr => gr.Supplier)
+        .WithMany()
+        .HasForeignKey(gr => gr.SupplierId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    modelBuilder.Entity<GoodsReceipt>()
+        .HasOne(gr => gr.ReceivedByUser)
+        .WithMany()
+        .HasForeignKey(gr => gr.ReceivedByUserId)
+        .OnDelete(DeleteBehavior.Restrict);
+        
+    modelBuilder.Entity<MedicineBatch>()
+        .HasOne(mb => mb.GoodsReceipt)
+        .WithMany(gr => gr.Batches)
+        .HasForeignKey(mb => mb.GoodsReceiptId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    modelBuilder.Entity<MedicineBatch>()
+        .HasOne(mb => mb.Supplier)
+        .WithMany()
+        .HasForeignKey(mb => mb.SupplierId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+
     // Align table names with existing migrations (singular)
     modelBuilder.Entity<User>().ToTable("User");
+    modelBuilder.Entity<User>()
+        .HasIndex(u => u.Email)
+        .IsUnique();
+
     modelBuilder.Entity<Role>().ToTable("Role");
     modelBuilder.Entity<Patient>().ToTable("Patient");
     modelBuilder.Entity<Medicine>().ToTable("Medicine");
@@ -69,10 +154,81 @@ public class AppDbContext : DbContext
     modelBuilder.Entity<Prescription>().ToTable("Prescription");
     modelBuilder.Entity<PrescriptionItem>().ToTable("PrescriptionItem");
     modelBuilder.Entity<MedicineBatch>().ToTable("MedicineBatch");
-    // Doctors is plural in the InitialCreate migration
-    modelBuilder.Entity<Doctor>().ToTable("Doctors");
+    modelBuilder.Entity<Doctor>().ToTable("Doctors"); // Keep as is from InitialCreate
+    modelBuilder.Entity<Manufacturer>().ToTable("Manufacturer");
+
+    // New Tables
+    modelBuilder.Entity<GenericName>().ToTable("GenericName");
+    modelBuilder.Entity<MedicineCategory>().ToTable("MedicineCategory");
+    modelBuilder.Entity<Brand>().ToTable("Brand");
+    modelBuilder.Entity<Supplier>().ToTable("Supplier");
+    modelBuilder.Entity<PurchaseOrder>().ToTable("PurchaseOrder");
+    modelBuilder.Entity<PurchaseOrderItem>().ToTable("PurchaseOrderItem");
+    modelBuilder.Entity<GoodsReceipt>().ToTable("GoodsReceipt");
+
+    // Apply Global Query Filters for IMustHaveTenant
+    modelBuilder.Entity<User>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Patient>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Medicine>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<AllergyRecord>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<AuditLog>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<DispensingRecord>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Pharmacist>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Prescription>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<PrescriptionItem>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<MedicineBatch>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Doctor>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Manufacturer>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<GenericName>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<MedicineCategory>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Brand>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<Supplier>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<PurchaseOrder>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<PurchaseOrderItem>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<GoodsReceipt>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<MedicineRequest>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+    modelBuilder.Entity<DrugInteraction>().HasQueryFilter(e => e.TenantId == CurrentTenantId);
+
+    // Prevent Cascade Delete on Tenant relationships to avoid SQL Server cycles
+    foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+    {
+        if (typeof(IMustHaveTenant).IsAssignableFrom(entityType.ClrType))
+        {
+            modelBuilder.Entity(entityType.ClrType)
+                .HasOne(typeof(Tenant), "Tenant")
+                .WithMany()
+                .HasForeignKey("TenantId")
+                .OnDelete(DeleteBehavior.Restrict);
+        }
+    }
   }
 
+  public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+  {
+      ApplyTenantId();
+      return base.SaveChangesAsync(cancellationToken);
+  }
+
+  public override int SaveChanges()
+  {
+      ApplyTenantId();
+      return base.SaveChanges();
+  }
+
+  private void ApplyTenantId()
+  {
+      int resolvedTenantId = (CurrentTenantId.HasValue && CurrentTenantId.Value > 0)
+          ? CurrentTenantId.Value
+          : 1;
+
+      foreach (var entry in ChangeTracker.Entries<IMustHaveTenant>().Where(e => e.State == EntityState.Added))
+      {
+          if (entry.Entity.TenantId <= 0)
+          {
+              entry.Entity.TenantId = resolvedTenantId;
+          }
+      }
+  }
 
   public DbSet<Doctor> Doctors { get; set; } = null!;
   public DbSet<User> Users { get; set; } = null!;
@@ -88,5 +244,15 @@ public class AppDbContext : DbContext
   public DbSet<MedicineBatch> MedicineBatches { get; set; } = null!;
   public DbSet<MedicineRequest> MedicineRequests { get; set; } = null!;
   public DbSet<DrugInteraction> DrugInteractions { get; set; } = null!;
+  public DbSet<Manufacturer> Manufacturers { get; set; } = null!;
 
+  // New DbSets
+  public DbSet<GenericName> GenericNames { get; set; } = null!;
+  public DbSet<MedicineCategory> MedicineCategories { get; set; } = null!;
+  public DbSet<Brand> Brands { get; set; } = null!;
+  public DbSet<Supplier> Suppliers { get; set; } = null!;
+  public DbSet<PurchaseOrder> PurchaseOrders { get; set; } = null!;
+  public DbSet<PurchaseOrderItem> PurchaseOrderItems { get; set; } = null!;
+  public DbSet<GoodsReceipt> GoodsReceipts { get; set; } = null!;
+  public DbSet<Tenant> Tenants { get; set; } = null!;
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SPMD.Data;
+using BCrypt.Net;
 using System.ComponentModel.DataAnnotations;
 using System.Threading.Tasks;
 

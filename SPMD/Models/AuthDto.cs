@@ -4,24 +4,19 @@ namespace SPMD.Models
 
     public class LoginDto
     {
-        public string Username { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
-        public int RoleId { get; set; }
     }
 
     public class RegisterDto
     {
         [Required]
-        [StringLength(50, MinimumLength = 3)]
-        public string Username { get; set; } = string.Empty;
-
-        [Required]
-        [StringLength(100, MinimumLength = 6)]
-        public string Password { get; set; } = string.Empty;
-
-        [Required]
         [RegularExpression(@"^[a-zA-Z0-9_.+-]+@(gmail\.com|hotmail\.com)$", ErrorMessage = "Only @gmail.com and @hotmail.com email addresses are allowed.")]
         public string Email { get; set; } = string.Empty;
+
+        [Required]
+        [RegularExpression(@"^(?=.*[A-Z])(?=.*[^a-zA-Z0-9]).{8,20}$", ErrorMessage = "Password must be 8-20 characters long, contain at least one uppercase letter, and one special character.")]
+        public string Password { get; set; } = string.Empty;
 
         [Required]
         public int RoleId { get; set; }
@@ -40,6 +35,9 @@ namespace SPMD.Models
         public string? HealthId { get; set; }
 
         [Required]
+        public string Gender { get; set; } = string.Empty;
+
+        [Required]
         public DateTime BirthDate { get; set; }
 
         [Required]
@@ -50,7 +48,7 @@ namespace SPMD.Models
     public class AuthResponseDto
     {
         public string Token { get; set; } = string.Empty;
-        public string Username { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
         public string Role { get; set; } = string.Empty;
     }
 }

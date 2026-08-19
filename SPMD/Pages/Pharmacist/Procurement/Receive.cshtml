@@ -1,0 +1,121 @@
+@page "{poId:int}"
+@model SPMD.Pages.Pharmacist.Procurement.ReceiveModel
+@{
+    ViewData["Title"] = "Goods Receipt (GRN)";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="row align-items-center mb-4 animate__animated animate__fadeIn">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center mb-2">
+                <div class="bg-success p-2 rounded-lg me-3">
+                    <span class="material-symbols-outlined text-white fs-3">inventory_2</span>
+                </div>
+                <div>
+                    <h1 class="display-6 fw-bold text-success mb-0">Goods Receipt Note</h1>
+                    <p class="mb-0 text-secondary uppercase tracking-wider small fw-bold">PO-#@Model.PurchaseOrder?.PurchaseOrderId.ToString("D4")</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 text-end">
+            <a asp-page="/Pharmacist/MasterData/Demand" class="btn btn-outline-secondary px-4 py-2 rounded-pill fw-bold">
+                <span class="material-symbols-outlined align-middle fs-5 me-1">arrow_back</span> Cancel
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-xl bg-white animate__animated animate__fadeInUp">
+        <div class="card-header bg-surface-container-low border-bottom p-4">
+            <div class="row">
+                <div class="col-md-6">
+                    <span class="material-symbols-outlined text-muted fs-5 align-middle me-1">local_shipping</span>
+                    <strong class="text-muted uppercase small tracking-wider">Supplier:</strong>
+                    <h5 class="text-primary fw-bold mt-1">@Model.PurchaseOrder?.Supplier?.Name</h5>
+                    <div class="small text-secondary font-data-mono">PAN: @Model.PurchaseOrder?.Supplier?.TaxId</div>
+                </div>
+                <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                    <strong class="text-muted uppercase small tracking-wider">Order Date:</strong>
+                    <div class="fw-bold">@Model.PurchaseOrder?.OrderDate.ToString("MMM dd, yyyy")</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-4 p-md-5">
+            <form method="post">
+                <div class="row mb-5">
+                    <div class="col-md-6">
+                        <label class="form-label small text-muted uppercase fw-bold">Supplier Invoice Number</label>
+                        <input type="text" asp-for="InvoiceNumber" class="form-control border-outline-variant font-data-mono" placeholder="e.g. INV-2026-X89" required />
+                        <div class="form-text">Enter the physical invoice ID provided by the supplier.</div>
+                    </div>
+                </div>
+
+                <h5 class="text-primary fw-bold mb-4 border-bottom pb-2 d-flex align-items-center">
+                    <span class="material-symbols-outlined me-2">list_alt</span> Inventory Verification List
+                </h5>
+
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered align-middle">
+                        <thead class="bg-light small uppercase text-muted">
+                            <tr>
+                                <th style="width: 25%">Medicine</th>
+                                <th style="width: 15%">Requested Qty</th>
+                                <th style="width: 15%">Received Qty</th>
+                                <th style="width: 20%">Manufacturer Batch #</th>
+                                <th style="width: 25%">Expiry Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.ReceiveItems.Count; i++)
+                            {
+                                <tr>
+                                    <td class="fw-bold">
+                                        @Model.ReceiveItems[i].MedicineName
+                                        <input type="hidden" asp-for="ReceiveItems[i].MedicineId" />
+                                        <input type="hidden" asp-for="ReceiveItems[i].PurchaseOrderItemId" />
+                                        <input type="hidden" asp-for="ReceiveItems[i].UnitPrice" />
+                                    </td>
+                                    <td class="font-data-mono text-center bg-surface-container-low">
+                                        @Model.ReceiveItems[i].RequestedQuantity
+                                        <input type="hidden" asp-for="ReceiveItems[i].RequestedQuantity" />
+                                    </td>
+                                    <td>
+                                        <input type="number" asp-for="ReceiveItems[i].ReceivedQuantity" class="form-control text-center font-data-mono fw-bold text-primary" required min="0" />
+                                    </td>
+                                    <td>
+                                        <input type="text" asp-for="ReceiveItems[i].ManufacturerBatchNumber" class="form-control font-data-mono" placeholder="BATCH..." required />
+                                    </td>
+                                    <td>
+                                        <input type="date" asp-for="ReceiveItems[i].ExpiryDate" class="form-control" required />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="alert bg-warning-container border-warning text-warning-dark small d-flex align-items-center rounded-lg mb-5">
+                    <span class="material-symbols-outlined me-3 fs-3">warning</span>
+                    <div>
+                        <strong>Notice:</strong> Partial fulfillment is allowed. If the Received Quantity is less than the Requested Quantity, only the received amount will be added to the inventory. An internal System Batch Number will be automatically generated upon confirmation.
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <button type="submit" class="btn btn-success px-5 py-3 rounded-pill fw-bold shadow-sm d-flex align-items-center">
+                        <span class="material-symbols-outlined me-2">verified</span> Confirm Goods Receipt & Auto-Generate Batches
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .rounded-xl { border-radius: 1rem !important; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .font-data-mono { font-family: var(--font-family-mono); }
+    .bg-warning-container { background-color: #fffbeb; color: #92400e; }
+    .border-warning { border: 1px solid #fde68a; }
+    .text-warning-dark { color: #854d0e; }
+</style>

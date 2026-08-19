@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using SPMD.Data;
 using SPMD.Models;
+using BCrypt.Net;
 using System.Security.Claims;
 using System.Threading.Tasks;
 
@@ -19,9 +20,6 @@ namespace SPMD.Pages.Account
         {
             _context = context;
         }
-
-        [BindProperty]
-        public string NewUsername { get; set; } = string.Empty;
 
         [BindProperty]
         public string NewPassword { get; set; } = string.Empty;
@@ -45,15 +43,14 @@ namespace SPMD.Pages.Account
                 return RedirectToPage("/Index");
             }
 
-            NewUsername = user.Username;
             return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
-            if (string.IsNullOrWhiteSpace(NewUsername) || string.IsNullOrWhiteSpace(NewPassword))
+            if (string.IsNullOrWhiteSpace(NewPassword))
             {
-                ErrorMessage = "All fields are required.";
+                ErrorMessage = "Password is required.";
                 return Page();
             }
 
@@ -72,25 +69,15 @@ namespace SPMD.Pages.Account
             var user = await _context.Users.FindAsync(userId);
             if (user == null) return RedirectToPage("/Account/Login");
 
-            // Check if username is already taken by someone else
-            var existingUser = await _context.Users.AnyAsync(u => u.Username == NewUsername && u.UserId != userId);
-            if (existingUser)
-            {
-                ErrorMessage = "Username is already taken.";
-                return Page();
-            }
-
-            user.Username = NewUsername;
             user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(NewPassword);
             user.RequiresPasswordChange = false;
 
             _context.Users.Update(user);
             await _context.SaveChangesAsync();
 
-            // Re-sign in to update the username in the cookie
             await HttpContext.SignOutAsync();
             
-            return RedirectToPage("/Account/Login", new { success = "Credentials updated successfully. Please login with your new credentials." });
+            return RedirectToPage("/Account/Login", new { success = "Credentials updated successfully. Please login with your new password." });
         }
     }
 }

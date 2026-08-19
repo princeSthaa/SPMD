@@ -61,14 +61,14 @@ namespace SPMD.Pages.Dispensing
             int userId = int.Parse(userIdClaim);
 
             var pharmacist = await _context.Pharmacists.FirstOrDefaultAsync(ph => ph.UserId == userId);
+            var doctor = await _context.Doctors.FirstOrDefaultAsync(d => d.UserId == userId);
             
-            // If the user is a doctor, they might not have a pharmacist profile. 
-            // We use a fallback Pharmacist ID for the record, but the audit log will show the doctor.
-            int pharmId = pharmacist?.PharmacistId ?? (await _context.Pharmacists.Select(p => p.PharmacistId).FirstOrDefaultAsync());
+            int? pharmId = pharmacist?.PharmacistId;
+            int? docId = doctor?.DoctorId;
 
-            if (pharmId == 0)
+            if (pharmId == null && docId == null && !User.IsInRole("SuperAdmin"))
             {
-                ModelState.AddModelError(string.Empty, "No authorized dispensing unit found in the system.");
+                ModelState.AddModelError(string.Empty, "No authorized clinical profile found for your account. Dispensing requires a Pharmacist or Doctor profile.");
                 Prescription = prescription;
                 return Page();
             }
@@ -81,7 +81,9 @@ namespace SPMD.Pages.Dispensing
                 {
                     bool success = await _dispensingService.DispenseMedicationAsync(
                         item.PrescriptionItemId, 
-                        pharmId, 
+                        pharmId,
+                        docId,
+                        userId,
                         (double)item.Quantity, 
                         userIdClaim,
                         role

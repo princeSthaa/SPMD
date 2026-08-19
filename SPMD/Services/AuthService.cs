@@ -26,7 +26,7 @@ namespace SPMD.Services
 
         public async Task<AuthResponseDto?> LoginAsync(LoginDto loginDto)
         {
-            var user = await _userService.GetByUsernameAsync(loginDto.Username);
+            var user = await _userService.GetByEmailAsync(loginDto.Email);
             if (user == null || !BCrypt.Net.BCrypt.Verify(loginDto.Password, user.PasswordHash))
             {
                 return null;
@@ -43,14 +43,14 @@ namespace SPMD.Services
             return new AuthResponseDto
             {
                 Token = token,
-                Username = user.Username,
+                Email = user.Email,
                 Role = user.Role.Name.ToString()
             };
         }
 
         public async Task<User?> RegisterAsync(RegisterDto registerDto)
         {
-            var existingUser = await _userService.GetByUsernameAsync(registerDto.Username);
+            var existingUser = await _userService.GetByEmailAsync(registerDto.Email);
             if (existingUser != null) return null;
 
             var targetRole = await _context.Roles.FirstOrDefaultAsync(r => r.Name == (RoleName)registerDto.RoleId);
@@ -62,16 +62,30 @@ namespace SPMD.Services
                 string otpCode = new Random().Next(100000, 999999).ToString();
                 var user = new User
                 {
-                    Username = registerDto.Username,
                     PasswordHash = BCrypt.Net.BCrypt.HashPassword(registerDto.Password),
                     Email = registerDto.Email,
                     RoleId = targetRole.RoleId,
+                    Gender = registerDto.Gender,
+                    TenantId = 1,
                     IsActive = false,
                     VerificationCode = otpCode,
-                    VerificationCodeExpiry = DateTime.UtcNow.AddMinutes(15)
+                    VerificationCodeExpiry = DateTime.UtcNow.AddMinutes(15),
+                    RequiresPasswordChange = (targetRole.Name == RoleName.Doctor || targetRole.Name == RoleName.Pharmacist)
                 };
 
                 await _userService.CreateAsync(user);
+
+                // Generate Prefixed Hospital ID
+                string prefix = targetRole.Name switch
+                {
+                    RoleName.Patient => "P-",
+                    RoleName.Pharmacist => "PH-",
+                    RoleName.Doctor => "D-",
+                    RoleName.Admin => "A-",
+                    RoleName.SuperAdmin => "SA-",
+                    _ => "U-"
+                };
+                user.HospitalId = $"{prefix}{user.UserId:D3}";
 
                 // Create the corresponding profile
                 switch ((RoleName)registerDto.RoleId)
@@ -108,20 +122,13 @@ namespace SPMD.Services
                             HealthId = registerDto.HealthId,
                             Phone = registerDto.PhoneNumber,
                             Email = registerDto.Email,
-                            Gender = "U" 
+                            Gender = registerDto.Gender
                         });
                         break;
                 }
 
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
-
-                // Send OTP Email
-                await _emailService.SendEmailAsync(
-                    user.Email,
-                    "Verify your SPMD Account",
-                    $"<h2>Welcome to SPMD!</h2><p>Your email verification code is: <strong>{otpCode}</strong></p><p>This code will expire in 15 minutes.</p>"
-                );
 
                 return user;
             }
@@ -130,6 +137,26 @@ namespace SPMD.Services
                 await transaction.RollbackAsync();
                 return null;
             }
+        }
+
+        public async Task<bool> SendVerificationCodeAsync(string email)
+        {
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+            if (user == null || user.IsActive) return false;
+
+            string otpCode = new Random().Next(100000, 999999).ToString();
+            user.VerificationCode = otpCode;
+            user.VerificationCodeExpiry = DateTime.UtcNow.AddMinutes(15);
+            
+            await _context.SaveChangesAsync();
+
+            await _emailService.SendEmailAsync(
+                user.Email,
+                "Verify your SPMD Account",
+                $"<h2>Welcome to SPMD!</h2><p>Your email verification code is: <strong>{otpCode}</strong></p><p>This code will expire in 15 minutes.</p>"
+            );
+
+            return true;
         }
 
         private string GenerateJwtToken(User user)
@@ -142,8 +169,10 @@ namespace SPMD.Services
                 Subject = new ClaimsIdentity(new[]
                 {
                     new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-                    new Claim(ClaimTypes.Name, user.Username),
-                    new Claim(ClaimTypes.Role, user.Role.Name.ToString())
+                    new Claim(ClaimTypes.Name, user.Email),
+                    new Claim(ClaimTypes.Email, user.Email),
+                    new Claim(ClaimTypes.Role, user.Role.Name.ToString()),
+                    new Claim("TenantId", (user.TenantId > 0 ? user.TenantId : 1).ToString())
                 }),
                 Expires = DateTime.UtcNow.AddDays(7),
                 SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature),

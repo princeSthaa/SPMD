@@ -3,8 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace SPMD.Models
 {
-  public class PrescriptionItem
+  public class PrescriptionItem : IMustHaveTenant
   {
+        public int TenantId { get; set; }
+        public Tenant? Tenant { get; set; }
     public int PrescriptionItemId { get; set; }
 
     public int PrescriptionId { get; set; }
@@ -20,6 +22,9 @@ namespace SPMD.Models
     public int DurationDays { get; set; } = 0;
     public int RefillsAllowed { get; set; } = 0;
 
+    public PrescriptionStatus Status { get; set; } = PrescriptionStatus.Issued;
+
     public List<DispensingRecord> DispensingRecords { get; set; } = new();
   }
 }
+

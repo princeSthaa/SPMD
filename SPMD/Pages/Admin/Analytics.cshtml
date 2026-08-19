@@ -1,0 +1,194 @@
+@page
+@model SPMD.Pages.Admin.AnalyticsModel
+@{
+    ViewData["Title"] = "Advanced Analytics";
+    ViewData["IsFullWidth"] = true;
+}
+
+<div class="container-fluid mt-4 mb-5">
+    <div class="row align-items-center mb-5 animate__animated animate__fadeIn">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center mb-2">
+                <div class="bg-primary p-2 rounded-lg me-3">
+                    <span class="material-symbols-outlined text-white fs-3">monitoring</span>
+                </div>
+                <h1 class="display-5 fw-bold text-primary mb-0">Analytics Dashboard</h1>
+            </div>
+            <p class="text-secondary fs-5 mb-0">Enterprise insights on inventory turnover and clinical prescribing trends.</p>
+        </div>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="row g-4 mb-5 animate__animated animate__fadeInUp">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-xl bg-primary text-white h-100 position-relative overflow-hidden">
+                <div class="card-body p-4 z-1">
+                    <h6 class="text-white-50 uppercase tracking-wider mb-2">Active Prescriptions</h6>
+                    <h2 class="display-4 fw-bold mb-0">@Model.TotalActivePrescriptions</h2>
+                </div>
+                <span class="material-symbols-outlined position-absolute opacity-25" style="font-size: 8rem; right: -20px; bottom: -20px; z-index: 0">prescriptions</span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-xl bg-danger text-white h-100 position-relative overflow-hidden">
+                <div class="card-body p-4 z-1">
+                    <h6 class="text-white-50 uppercase tracking-wider mb-2">Low Stock Alerts</h6>
+                    <h2 class="display-4 fw-bold mb-0">@Model.TotalLowStockItems</h2>
+                </div>
+                <span class="material-symbols-outlined position-absolute opacity-25" style="font-size: 8rem; right: -20px; bottom: -20px; z-index: 0">warning</span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-xl bg-warning text-dark h-100 position-relative overflow-hidden">
+                <div class="card-body p-4 z-1">
+                    <h6 class="text-dark-50 uppercase tracking-wider mb-2">Pending Purchase Orders</h6>
+                    <h2 class="display-4 fw-bold mb-0">@Model.TotalPendingPOs</h2>
+                </div>
+                <span class="material-symbols-outlined position-absolute opacity-10" style="font-size: 8rem; right: -20px; bottom: -20px; z-index: 0">local_shipping</span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 rounded-xl bg-success text-white h-100 position-relative overflow-hidden">
+                <div class="card-body p-4 z-1">
+                    <h6 class="text-white-50 uppercase tracking-wider mb-2">Monthly Goods Receipt</h6>
+                    <h2 class="display-5 fw-bold mb-0 mt-2">Rs. @Model.MonthlyExpenditure.ToString("N0")</h2>
+                </div>
+                <span class="material-symbols-outlined position-absolute opacity-25" style="font-size: 8rem; right: -20px; bottom: -20px; z-index: 0">payments</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-4 mb-5 animate__animated animate__fadeInUp animate__delay-1s">
+        <!-- Inventory Chart -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+                <div class="card-header bg-white border-bottom p-4">
+                    <h5 class="text-primary fw-bold mb-0">Inventory Stock Distribution (Top 10)</h5>
+                </div>
+                <div class="card-body p-4" style="position: relative; height:400px; width:100%">
+                    <canvas id="inventoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prescribed Categories -->
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+                <div class="card-header bg-white border-bottom p-4">
+                    <h5 class="text-primary fw-bold mb-0">Top Prescribed Categories</h5>
+                </div>
+                <div class="card-body p-4 d-flex justify-content-center align-items-center" style="position: relative; height:400px; width:100%">
+                    <canvas id="categoriesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 animate__animated animate__fadeInUp animate__delay-2s">
+        <!-- PO Status Breakdown -->
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+                <div class="card-header bg-white border-bottom p-4">
+                    <h5 class="text-primary fw-bold mb-0">Purchase Order Lifecycle</h5>
+                </div>
+                <div class="card-body p-4 d-flex justify-content-center align-items-center" style="position: relative; height:350px; width:100%">
+                    <canvas id="poChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .rounded-xl { border-radius: 1rem !important; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .text-dark-50 { color: rgba(0, 0, 0, 0.5) !important; }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Colors
+            const colors = {
+                primary: '#4361ee',
+                secondary: '#3f37c9',
+                success: '#4cc9f0',
+                warning: '#f72585',
+                danger: '#b5179e',
+                info: '#7209b7'
+            };
+
+            // Inventory Chart
+            const invCtx = document.getElementById('inventoryChart').getContext('2d');
+            new Chart(invCtx, {
+                type: 'bar',
+                data: {
+                    labels: @Html.Raw(Json.Serialize(Model.InventoryTurnoverLabels)),
+                    datasets: [{
+                        label: 'Available Stock',
+                        data: @Html.Raw(Json.Serialize(Model.InventoryTurnoverData)),
+                        backgroundColor: colors.primary,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { borderDash: [5, 5] } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // Categories Chart
+            const catCtx = document.getElementById('categoriesChart').getContext('2d');
+            new Chart(catCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: @Html.Raw(Json.Serialize(Model.TopPrescribedCategoriesLabels)),
+                    datasets: [{
+                        data: @Html.Raw(Json.Serialize(Model.TopPrescribedCategoriesData)),
+                        backgroundColor: [colors.primary, colors.secondary, colors.success, colors.warning, colors.info],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    },
+                    cutout: '70%'
+                }
+            });
+
+            // PO Status Chart
+            const poCtx = document.getElementById('poChart').getContext('2d');
+            new Chart(poCtx, {
+                type: 'pie',
+                data: {
+                    labels: @Html.Raw(Json.Serialize(Model.PoStatusLabels)),
+                    datasets: [{
+                        data: @Html.Raw(Json.Serialize(Model.PoStatusData)),
+                        backgroundColor: [colors.success, colors.danger, colors.warning, colors.info, colors.primary],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' }
+                    }
+                }
+            });
+        });
+    </script>
+}

@@ -42,17 +42,22 @@ namespace SPMD.Services
                 return result;
             }
 
-            // 2. Allergy Check
+            // 2. Pre-fetch all Medicines involved in this prescription to avoid N+1
+            var medicineIds = prescription.Items.Select(i => i.MedicineId).Distinct().ToList();
+            var medicinesMap = await _context.Medicines
+                .Include(m => m.GenericName)
+                .Where(m => medicineIds.Contains(m.MedicineId))
+                .ToDictionaryAsync(m => m.MedicineId);
+
+            // 3. Allergy Check
             foreach (var item in prescription.Items)
             {
-                // We need to fetch the medicine details if not included
-                var medicine = await _context.Medicines.FindAsync(item.MedicineId);
-                if (medicine == null) continue;
+                if (!medicinesMap.TryGetValue(item.MedicineId, out var medicine)) continue;
 
                 var matchingAllergy = patient.AllergyRecords.FirstOrDefault(a => 
                     (a.MedicineId == medicine.MedicineId) || 
                     (!string.IsNullOrEmpty(a.Substance) && medicine.MedicineName.Contains(a.Substance, StringComparison.OrdinalIgnoreCase)) ||
-                    (!string.IsNullOrEmpty(a.Substance) && medicine.GenericName != null && medicine.GenericName.Contains(a.Substance, StringComparison.OrdinalIgnoreCase))
+                    (!string.IsNullOrEmpty(a.Substance) && medicine.GenericName != null && medicine.GenericName.Name.Contains(a.Substance, StringComparison.OrdinalIgnoreCase))
                 );
 
                 if (matchingAllergy != null)
@@ -71,21 +76,15 @@ namespace SPMD.Services
                 }
             }
 
-            // 3. Duplicate Therapy & Drug-Drug Interaction Checks
+            // 4. Duplicate Therapy & Drug-Drug Interaction Checks
             var activePrescriptions = patient.Prescriptions
-                .Where(p => p.Status == PrescriptionStatus.Issued || p.Status == PrescriptionStatus.Dispensed)
+                .Where(p => p.Status == PrescriptionStatus.Issued || p.Status == PrescriptionStatus.Dispensed || p.Status == PrescriptionStatus.PartiallyDispensed)
                 .ToList();
 
             var activeItems = activePrescriptions.SelectMany(p => p.Items).ToList();
             var allInteractions = await _context.DrugInteractions.ToListAsync();
 
-            // Prepare list of medicines in the new prescription
-            var newMedicines = new List<Medicine>();
-            foreach (var item in prescription.Items)
-            {
-                var med = await _context.Medicines.FindAsync(item.MedicineId);
-                if (med != null) newMedicines.Add(med);
-            }
+            var newMedicines = medicinesMap.Values.ToList();
 
             foreach (var newMed in newMedicines)
             {
@@ -101,10 +100,10 @@ namespace SPMD.Services
                         result.Warnings.Add($"Duplicate Therapy: Patient is already prescribed {newMed.MedicineName} in Prescription #{activeItem.Prescription.PrescriptionNumber}.");
                         result.RequiresOverride = true;
                     }
-                    else if (!string.IsNullOrEmpty(newMed.GenericName) && !string.IsNullOrEmpty(activeMed.GenericName) && 
-                             newMed.GenericName.Equals(activeMed.GenericName, StringComparison.OrdinalIgnoreCase))
+                    else if (newMed.GenericName != null && activeMed.GenericName != null && 
+                             newMed.GenericName.Name.Equals(activeMed.GenericName.Name, StringComparison.OrdinalIgnoreCase))
                     {
-                        result.Warnings.Add($"Generic Duplicate: Patient is taking {activeMed.MedicineName}, which has the same generic name ({newMed.GenericName}) as {newMed.MedicineName}.");
+                        result.Warnings.Add($"Generic Duplicate: Patient is taking {activeMed.MedicineName}, which has the same generic name ({newMed.GenericName.Name}) as {newMed.MedicineName}.");
                         result.RequiresOverride = true;
                     }
 
@@ -122,16 +121,46 @@ namespace SPMD.Services
                 }
             }
 
+            // 5. Inventory Stock Check
+            foreach (var item in prescription.Items)
+            {
+                if (!medicinesMap.TryGetValue(item.MedicineId, out var medicine)) continue;
+
+                var totalAvailable = await _context.MedicineBatches
+                    .Where(mb => mb.MedicineId == item.MedicineId && mb.ExpiryDate > DateTime.UtcNow)
+                    .SumAsync(mb => mb.QuantityAvailable);
+
+                if (totalAvailable == 0)
+                {
+                    result.Errors.Add($"{medicine.MedicineName}: Stock is empty.");
+                    result.IsValid = false;
+                }
+                else if (item.Quantity > totalAvailable)
+                {
+                    result.Errors.Add($"{medicine.MedicineName}: Cannot prescribe more than available stock ({totalAvailable}).");
+                    result.IsValid = false;
+                }
+            }
+
             return result;
+        }
+
+        private string NormalizeGenericName(string? name)
+        {
+            if (string.IsNullOrEmpty(name)) return string.Empty;
+            return name.Trim().ToLowerInvariant();
         }
 
         private void CheckAndAddInteraction(Medicine medA, Medicine medB, List<DrugInteraction> interactions, ValidationResult result)
         {
-            if (string.IsNullOrEmpty(medA.GenericName) || string.IsNullOrEmpty(medB.GenericName)) return;
+            var genA = NormalizeGenericName(medA.GenericName?.Name);
+            var genB = NormalizeGenericName(medB.GenericName?.Name);
+            
+            if (string.IsNullOrEmpty(genA) || string.IsNullOrEmpty(genB)) return;
 
             var interaction = interactions.FirstOrDefault(i =>
-                (i.GenericNameA.Equals(medA.GenericName, StringComparison.OrdinalIgnoreCase) && i.GenericNameB.Equals(medB.GenericName, StringComparison.OrdinalIgnoreCase)) ||
-                (i.GenericNameA.Equals(medB.GenericName, StringComparison.OrdinalIgnoreCase) && i.GenericNameB.Equals(medA.GenericName, StringComparison.OrdinalIgnoreCase))
+                (NormalizeGenericName(i.GenericNameA) == genA && NormalizeGenericName(i.GenericNameB) == genB) ||
+                (NormalizeGenericName(i.GenericNameA) == genB && NormalizeGenericName(i.GenericNameB) == genA)
             );
 
             if (interaction != null)

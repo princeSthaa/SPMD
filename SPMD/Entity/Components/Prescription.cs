@@ -2,8 +2,10 @@ using SPMD.Models;
 
 namespace SPMD.Models
 {
-    public class Prescription
+    public class Prescription : IMustHaveTenant
     {
+        public int TenantId { get; set; }
+        public Tenant? Tenant { get; set; }
         public int PrescriptionId { get; set; }
         public string PrescriptionNumber { get; set; } = Guid.NewGuid().ToString();
         public DateTime IssuedAt { get; set; } = DateTime.UtcNow;
@@ -21,3 +23,4 @@ namespace SPMD.Models
         public List<PrescriptionItem> Items { get; set; } = new();
     }
 }
+

@@ -125,6 +125,15 @@ namespace SPMD.Pages.Prescriptions
             return Page();
         }
 
+        public async Task<JsonResult> OnGetStockAsync(int medicineId)
+        {
+            var totalAvailable = await _context.MedicineBatches
+                .Where(mb => mb.MedicineId == medicineId && mb.ExpiryDate > DateTime.UtcNow)
+                .SumAsync(mb => mb.QuantityAvailable);
+
+            return new JsonResult(new { stock = totalAvailable });
+        }
+
         private async Task LoadDataAsync()
         {
             SelectedPatient = await _context.Patients

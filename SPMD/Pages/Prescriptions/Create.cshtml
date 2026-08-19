@@ -93,23 +93,45 @@
                                             <button type="button" class="btn-close position-absolute top-0 end-0 m-3 remove-med" aria-label="Remove"></button>
                                         }
                                         <div class="row g-4">
-                                            <div class="col-md-5">
+                                            <div class="col-md-4">
                                                 <label class="form-label text-on-surface-variant fw-bold small text-uppercase mb-2">Medicine / Compound</label>
-                                                <select name="Items[@i].MedicineId" class="form-select border-outline-variant focus-primary">
+                                                <select name="Items[@i].MedicineId" class="form-select border-outline-variant focus-primary medicine-select">
                                                     <option value="">-- Select Active Medicine --</option>
                                                     @foreach (var med in Model.MedicineList ?? Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>())
                                                     {
                                                         <option value="@med.Value" selected="@(med.Value == Model.Items[i].MedicineId.ToString() ? "selected" : null)">@med.Text</option>
                                                     }
                                                 </select>
+                                                <div class="stock-info mt-1 small fw-bold text-primary"></div>
                                             </div>
                                             <div class="col-md-2">
                                                 <label class="form-label text-on-surface-variant fw-bold small text-uppercase mb-2">Quantity</label>
-                                                <input name="Items[@i].Quantity" value="@Model.Items[i].Quantity" class="form-control border-outline-variant text-center font-data-mono" type="number" step="1" min="1" />
+                                                <input name="Items[@i].Quantity" value="@Model.Items[i].Quantity" class="form-control border-outline-variant text-center font-data-mono quantity-input" type="number" step="1" min="1" />
                                             </div>
-                                            <div class="col-md-5">
-                                                <label class="form-label text-on-surface-variant fw-bold small text-uppercase mb-2">Instructions / Dosage Profile</label>
-                                                <input name="Items[@i].Dosage" value="@Model.Items[i].Dosage" class="form-control border-outline-variant" placeholder="e.g., 500mg BID post-prandial" />
+                                            <div class="col-md-3">
+                                                <label class="form-label text-on-surface-variant fw-bold small text-uppercase mb-2">Frequency</label>
+                                                <select name="Items[@i].Frequency" class="form-select border-outline-variant focus-primary">
+                                                    <option value="Once daily (OD)">Once daily (OD)</option>
+                                                    <option value="Twice daily (BID)">Twice daily (BID)</option>
+                                                    <option value="Three times daily (TID)">Three times daily (TID)</option>
+                                                    <option value="Four times daily (QID)">Four times daily (QID)</option>
+                                                    <option value="As needed (PRN)">As needed (PRN)</option>
+                                                    <option value="Immediately (STAT)">Immediately (STAT)</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label text-on-surface-variant fw-bold small text-uppercase mb-2">Administration Timing</label>
+                                                <select name="Items[@i].Dosage" class="form-select border-outline-variant focus-primary">
+                                                    <option value="After meals (PC)">After meals (PC)</option>
+                                                    <option value="Before meals (AC)">Before meals (AC)</option>
+                                                    <option value="Morning and Night">Morning and Night</option>
+                                                    <option value="Morning, Afternoon, Night">Morning, Afternoon, Night</option>
+                                                    <option value="At bedtime (HS)">At bedtime (HS)</option>
+                                                    <option value="Empty stomach">Empty stomach</option>
+                                                    <option value="With plenty of water">With plenty of water</option>
+                                                    <option value="After breakfast">After breakfast</option>
+                                                    <option value="After dinner">After dinner</option>
+                                                </select>
                                             </div>
                                         </div>
                                     </div>
@@ -202,23 +224,45 @@
     <div class="med-item card border-outline-variant bg-surface-container-lowest p-4 position-relative shadow-sm mb-3">
         <button type="button" class="btn-close position-absolute top-0 end-0 m-3 remove-med" aria-label="Remove"></button>
         <div class="row g-4">
-            <div class="col-md-5">
+            <div class="col-md-4">
                 <label class="form-label text-on-surface-variant fw-bold small text-uppercase mb-2">Medicine / Compound</label>
-                <select name="Items[INDEX].MedicineId" class="form-select border-outline-variant focus-primary">
+                <select name="Items[INDEX].MedicineId" class="form-select border-outline-variant focus-primary medicine-select">
                     <option value="">-- Select Active Medicine --</option>
                     @foreach (var med in Model.MedicineList ?? Enumerable.Empty<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>())
                     {
                         <option value="@med.Value">@med.Text</option>
                     }
                 </select>
+                <div class="stock-info mt-1 small fw-bold text-primary"></div>
             </div>
             <div class="col-md-2">
                 <label class="form-label text-on-surface-variant fw-bold small text-uppercase mb-2">Quantity</label>
-                <input name="Items[INDEX].Quantity" class="form-control border-outline-variant text-center font-data-mono" type="number" step="1" min="1" value="1" />
+                <input name="Items[INDEX].Quantity" class="form-control border-outline-variant text-center font-data-mono quantity-input" type="number" step="1" min="1" value="1" />
             </div>
-            <div class="col-md-5">
-                <label class="form-label text-on-surface-variant fw-bold small text-uppercase mb-2">Instructions / Dosage Profile</label>
-                <input name="Items[INDEX].Dosage" class="form-control border-outline-variant" placeholder="e.g., 500mg BID post-prandial" />
+            <div class="col-md-3">
+                <label class="form-label text-on-surface-variant fw-bold small text-uppercase mb-2">Frequency</label>
+                <select name="Items[INDEX].Frequency" class="form-select border-outline-variant focus-primary">
+                    <option value="Once daily (OD)">Once daily (OD)</option>
+                    <option value="Twice daily (BID)">Twice daily (BID)</option>
+                    <option value="Three times daily (TID)">Three times daily (TID)</option>
+                    <option value="Four times daily (QID)">Four times daily (QID)</option>
+                    <option value="As needed (PRN)">As needed (PRN)</option>
+                    <option value="Immediately (STAT)">Immediately (STAT)</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label text-on-surface-variant fw-bold small text-uppercase mb-2">Administration Timing</label>
+                <select name="Items[INDEX].Dosage" class="form-select border-outline-variant focus-primary">
+                    <option value="After meals (PC)">After meals (PC)</option>
+                    <option value="Before meals (AC)">Before meals (AC)</option>
+                    <option value="Morning and Night">Morning and Night</option>
+                    <option value="Morning, Afternoon, Night">Morning, Afternoon, Night</option>
+                    <option value="At bedtime (HS)">At bedtime (HS)</option>
+                    <option value="Empty stomach">Empty stomach</option>
+                    <option value="With plenty of water">With plenty of water</option>
+                    <option value="After breakfast">After breakfast</option>
+                    <option value="After dinner">After dinner</option>
+                </select>
             </div>
         </div>
     </div>
@@ -244,6 +288,51 @@
                             item.remove();
                             updateIndices();
                         };
+                    }
+
+                    // Attach stock check listener
+                    const select = item.querySelector('.medicine-select');
+                    const quantity = item.querySelector('.quantity-input');
+                    const stockInfo = item.querySelector('.stock-info');
+
+                    if (select && !select.dataset.listenerAttached) {
+                        select.addEventListener('change', async function() {
+                            const medicineId = this.value;
+                            if (!medicineId) {
+                                quantity.max = "";
+                                stockInfo.innerText = "";
+                                return;
+                            }
+
+                            try {
+                                const response = await fetch(`?handler=Stock&medicineId=${medicineId}`);
+                                const data = await response.json();
+                                
+                                if (data.stock === 0) {
+                                    stockInfo.innerText = "Stock is empty";
+                                    stockInfo.classList.remove('text-primary');
+                                    stockInfo.classList.add('text-danger');
+                                    quantity.max = 0;
+                                    quantity.value = 0;
+                                } else {
+                                    stockInfo.innerText = `Available Stock: ${data.stock}`;
+                                    stockInfo.classList.remove('text-danger');
+                                    stockInfo.classList.add('text-primary');
+                                    quantity.max = data.stock;
+                                    if (parseInt(quantity.value) > data.stock) {
+                                        quantity.value = data.stock;
+                                    }
+                                }
+                            } catch (error) {
+                                console.error('Error fetching stock:', error);
+                            }
+                        });
+                        select.dataset.listenerAttached = "true";
+                        
+                        // Trigger check if already selected
+                        if (select.value) {
+                            select.dispatchEvent(new Event('change'));
+                        }
                     }
                 });
             }

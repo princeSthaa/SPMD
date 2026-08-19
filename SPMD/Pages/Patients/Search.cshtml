@@ -16,10 +16,13 @@
             <p class="text-secondary fs-5 mb-0">Secure access to electronic health records and allergy profiles.</p>
         </div>
         <div class="col-md-5 text-md-end">
-            <button type="button" class="btn btn-outline-primary btn-lg rounded-pill px-4 shadow-sm d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#registerPatientModal">
-                <span class="material-symbols-outlined me-2">person_add</span>
-                Register New Patient
-            </button>
+            @if (User.IsInRole("Doctor"))
+            {
+                <button type="button" class="btn btn-outline-primary btn-lg rounded-pill px-4 shadow-sm d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#registerPatientModal">
+                    <span class="material-symbols-outlined me-2">person_add</span>
+                    Register New Patient
+                </button>
+            }
         </div>
     </div>
 
@@ -41,7 +44,7 @@
                     <span class="input-group-text bg-transparent border-0 ps-4">
                         <span class="material-symbols-outlined text-primary fs-3">search</span>
                     </span>
-                    <input type="text" id="patientSearchInput" value="@Model.SearchTerm" class="form-control border-0 bg-transparent fs-5 ps-2" placeholder="Search by name, email, phone, or Health ID..." />
+                    <input type="text" id="patientSearchInput" value="@Model.SearchTerm" class="form-control border-0 bg-transparent fs-5 ps-2" placeholder="Search by name, email, phone, or Hospital ID (e.g. P-001)..." />
                     <div id="patientSearchSpinner" class="spinner-border spinner-border-sm text-primary position-absolute end-0 top-50 translate-middle-y me-4 d-none" role="status">
                         <span class="visually-hidden">Loading...</span>
                     </div>
@@ -61,32 +64,69 @@
 
 <!-- Register Patient Modal -->
 <div class="modal fade" id="registerPatientModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg rounded-xl">
-            <div class="modal-header bg-surface-container-low border-0 p-4">
-                <h5 class="modal-title fw-bold text-primary">Rapid Patient Registration</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-xl overflow-hidden">
+            <div class="modal-header bg-primary py-4 px-4 border-0">
+                <div class="d-flex align-items-center">
+                    <span class="material-symbols-outlined text-white me-3">person_add</span>
+                    <h5 class="modal-title text-white fw-bold">Register New Clinical Patient</h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="post" asp-page-handler="RegisterPatient">
                 <div class="modal-body p-4">
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold text-uppercase text-muted">Full Name / Username</label>
-                        <input asp-for="NewPatient.Username" class="form-control rounded-lg border-outline-variant" placeholder="e.g. John Doe" required />
+                    <div class="row g-3">
+                        <!-- Full Name -->
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase text-muted">First Name</label>
+                            <input type="text" name="NewPatient.FirstName" class="form-control rounded-lg border-outline-variant" placeholder="e.g. John" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Last Name</label>
+                            <input type="text" name="NewPatient.LastName" class="form-control rounded-lg border-outline-variant" placeholder="e.g. Doe" required />
+                        </div>
+
+                        <!-- Contact & Demographics -->
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Phone Number</label>
+                            <input type="text" name="NewPatient.PhoneNumber" class="form-control rounded-lg border-outline-variant" placeholder="9876543210" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Gender</label>
+                            <select name="NewPatient.Gender" class="form-select rounded-lg border-outline-variant" required>
+                                <option value="">-- Select --</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Birth Date</label>
+                            <input type="date" name="NewPatient.BirthDate" class="form-control rounded-lg border-outline-variant" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                        </div>
+
+                        <!-- Health Identifier -->
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Patient ID (Format: P-001)</label>
+                            <input type="text" name="NewPatient.HealthId" class="form-control rounded-lg border-outline-variant" placeholder="P-001" required />
+                        </div>
+
+                        <!-- Account Credentials -->
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Email Address (@@gmail.com / @@hotmail.com)</label>
+                            <input type="email" name="NewPatient.Email" class="form-control rounded-lg border-outline-variant" placeholder="john@@gmail.com" required />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Temporary Password</label>
+                            <input type="password" name="NewPatient.Password" class="form-control rounded-lg border-outline-variant" value="Patient123!" required />
+                            <div class="form-text small">Default: Patient123! (User will be prompted to change on first login)</div>
+                        </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold text-uppercase text-muted">Email Address</label>
-                        <input asp-for="NewPatient.Email" type="email" class="form-control rounded-lg border-outline-variant" placeholder="john@example.com" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold text-uppercase text-muted">Temporary Password</label>
-                        <input asp-for="NewPatient.Password" type="password" class="form-control rounded-lg border-outline-variant" value="Patient123!" required />
-                        <div class="form-text small">Default: Patient123! (User will be prompted to change on first login)</div>
-                    </div>
-                    <p class="small text-muted mb-0">Note: This creates a clinical patient profile and a secure access account.</p>
                 </div>
-                <div class="modal-footer border-0 p-4 pt-0">
-                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Register Patient</button>
+                <div class="modal-footer bg-light border-0 p-4">
+                    <button type="button" class="btn btn-outline-secondary px-4 rounded-pill" data-bs-dismiss="modal">Cancel Registration</button>
+                    <button type="submit" class="btn btn-primary px-4 rounded-pill fw-bold shadow-sm">Commit & Create Patient Account</button>
                 </div>
             </form>
         </div>

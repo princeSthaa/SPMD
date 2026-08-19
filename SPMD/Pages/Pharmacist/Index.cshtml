@@ -33,7 +33,7 @@
                                 <div class="list-group-item d-flex justify-content-between align-items-center px-0">
                                     <div>
                                         <strong>@med.MedicineName</strong>
-                                        <div class="small text-muted">@med.Brand</div>
+                                        <div class="small text-muted">@med.Brand?.Name</div>
                                     </div>
                                     <span class="badge bg-danger rounded-pill">Critical</span>
                                 </div>
@@ -65,7 +65,7 @@
                                 <div class="list-group-item d-flex justify-content-between align-items-center px-0">
                                     <div>
                                         <strong>@batch.Medicine.MedicineName</strong>
-                                        <div class="small text-muted">Batch: @batch.BatchNumber</div>
+                                        <div class="small text-muted">Batch: @batch.SystemBatchNumber</div>
                                     </div>
                                     <span class="text-danger fw-bold small">@batch.ExpiryDate.ToString("MMM dd, yyyy")</span>
                                 </div>
@@ -102,11 +102,24 @@
                                 @foreach (var dr in Model.RecentDispensing)
                                 {
                                     <tr>
-                                        <td>@dr.Patient.FirstName @dr.Patient.LastName</td>
-                                        <td>@dr.PrescriptionItem.Medicine.MedicineName</td>
+                                        <td>@(dr.Patient?.FirstName ?? "Unknown") @(dr.Patient?.LastName ?? "Patient")</td>
+                                        <td>@(dr.PrescriptionItem?.Medicine?.MedicineName ?? "N/A")</td>
                                         <td><code class="text-dark">@dr.batchNumber</code></td>
                                         <td>@dr.DispensedAt.ToString("g")</td>
-                                        <td>@dr.Pharmacist.FirstName @dr.Pharmacist.LastName</td>
+                                        <td>
+                                            @if (dr.Pharmacist != null)
+                                            {
+                                                @($"{dr.Pharmacist.FirstName} {dr.Pharmacist.LastName} (Ph)")
+                                            }
+                                            else if (dr.Doctor != null)
+                                            {
+                                                @($"{dr.Doctor.FirstName} {dr.Doctor.LastName} (Dr)")
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">System / Audit</span>
+                                            }
+                                        </td>
                                     </tr>
                                 }
                             </tbody>

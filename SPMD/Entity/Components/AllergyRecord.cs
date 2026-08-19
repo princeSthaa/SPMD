@@ -2,8 +2,10 @@ using SPMD.Models;
 
 namespace SPMD.Models
 {
-  public class AllergyRecord
+  public class AllergyRecord : IMustHaveTenant
   {
+        public int TenantId { get; set; }
+        public Tenant? Tenant { get; set; }
     public int AllergyRecordId { get; set; }
     public string? Substance { get; set; }           // free-text for non-medicine allergies
     public string? Reaction { get; set; }
@@ -17,3 +19,4 @@ namespace SPMD.Models
     public Medicine? Medicine { get; set; }
   }
 }
+

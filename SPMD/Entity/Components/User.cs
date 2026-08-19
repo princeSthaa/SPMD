@@ -2,14 +2,17 @@ using SPMD.Models;
 
 namespace SPMD.Models
 {
-  public class User
+  public class User : IMustHaveTenant
   {
+        public int TenantId { get; set; }
+        public Tenant? Tenant { get; set; }
     public int UserId { get; set; }
-    public string Username { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public int RoleId { get; set; }
     public Role Role { get; set; } = null!;
+    public string HospitalId { get; set; } = string.Empty;
+    public string Gender { get; set; } = string.Empty;
     public bool IsActive { get; set; } = false;
     public bool RequiresPasswordChange { get; set; } = false;
     public string? VerificationCode { get; set; }
@@ -22,3 +25,4 @@ namespace SPMD.Models
     public Patient? PatientProfile { get; set; }
   }
 }
+

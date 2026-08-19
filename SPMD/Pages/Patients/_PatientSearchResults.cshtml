@@ -14,7 +14,7 @@
                             </div>
                             <div>
                                 <h4 class="mb-1 text-on-surface fw-bold">@patient.FirstName @patient.LastName</h4>
-                                <span class="text-on-surface-variant small font-data-mono uppercase tracking-tighter">REF: #@patient.PatientId | <span class="text-primary fw-bold">@patient.Gender</span></span>
+                                <span class="text-on-surface-variant small font-data-mono uppercase tracking-tighter">ID: @(patient.User?.HospitalId ?? $"#P-{patient.PatientId:D3}") | <span class="text-primary fw-bold">@patient.Gender</span></span>
                             </div>
                         </div>
                     </div>
@@ -79,7 +79,7 @@
             <div class="card border-0 bg-surface-container-low text-center py-5">
                 <span class="material-symbols-outlined text-secondary display-4 mb-3">person_search</span>
                 <h4 class="text-on-surface mb-2">No patients match your criteria</h4>
-                <p class="text-on-surface-variant mb-0 px-4">Ensure the patient is registered in the system or try searching by Health ID.</p>
+                <p class="text-on-surface-variant mb-0 px-4">Ensure the patient is registered in the system or try searching by Hospital ID (e.g. P-001).</p>
             </div>
         </div>
     }

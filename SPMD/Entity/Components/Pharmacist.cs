@@ -2,8 +2,10 @@ using SPMD.Models;
 
 namespace SPMD.Models
 {
-  public class Pharmacist
+  public class Pharmacist : IMustHaveTenant
   {
+        public int TenantId { get; set; }
+        public Tenant? Tenant { get; set; }
     public int PharmacistId { get; set; }
 
     public int? UserId { get; set; }
@@ -21,3 +23,4 @@ namespace SPMD.Models
 
   }
 }
+

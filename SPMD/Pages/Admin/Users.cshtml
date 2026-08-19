@@ -6,17 +6,44 @@
 
 <div class="container mt-4">
     <div class="row align-items-center mb-5">
-        <div class="col-md-8">
+        <div class="col-md-7">
             <h1 class="display-5 fw-bold text-primary">System Identity Control</h1>
             <p class="text-secondary fs-5">Manage clinical personnel accounts and administrative access.</p>
         </div>
-        <div class="col-md-4 text-end">
+        <div class="col-md-5 text-end d-flex justify-content-end align-items-center gap-2">
+            @if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin"))
+            {
+                <button type="button" class="btn btn-primary rounded-pill px-4 shadow-sm d-inline-flex align-items-center" data-bs-toggle="modal" data-bs-target="#registerStaffModal">
+                    <span class="material-symbols-outlined me-2">person_add</span>
+                    Create Staff Account
+                </button>
+            }
             <div class="badge bg-error-container text-error p-2 px-3 border-error">
                 <span class="material-symbols-outlined fs-6 align-middle me-1">security</span>
                 SUPER ADMIN PRIVILEGE ACTIVE
             </div>
         </div>
     </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show rounded-pill px-4 mb-4 shadow-sm" role="alert">
+            <span class="material-symbols-outlined align-middle me-2">check_circle</span>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-pill px-4 mb-4 shadow-sm" role="alert">
+            <span class="material-symbols-outlined align-middle me-2">error</span>
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div asp-validation-summary="All" class="text-danger mb-4"></div>
 
     <div class="card shadow-sm border-0 rounded-xl overflow-hidden bg-white">
         <div class="card-body p-0">
@@ -28,10 +55,7 @@
                             <th>Clinical Role</th>
                             <th>Status</th>
                             <th>Created On</th>
-                            @if (!User.IsInRole("SuperAdmin"))
-                            {
-                                <th class="text-end pe-4">Administrative Actions</th>
-                            }
+                            <th class="text-end pe-4">Administrative Actions</th>
                         </tr>
                     </thead>
                     <tbody class="border-top-0">
@@ -40,10 +64,10 @@
                             <tr>
                                 <td class="ps-4">
                                     <div class="d-flex align-items-center">
-                                        <div class="avatar-sm me-3">@user.Username[0].ToString().ToUpper()</div>
+                                        <div class="avatar-sm me-3">@user.Email[0].ToString().ToUpper()</div>
                                         <div>
-                                            <div class="fw-bold text-on-surface">@user.Username</div>
-                                            <div class="text-muted small">@user.Email</div>
+                                            <div class="fw-bold text-on-surface">@user.Email</div>
+                                            <div class="text-muted small">ID: #@user.UserId</div>
                                         </div>
                                     </div>
                                 </td>
@@ -71,27 +95,34 @@
                                 <td class="text-muted small">
                                     @user.CreatedAt.ToString("MMM dd, yyyy")
                                 </td>
-                                @if (!User.IsInRole("SuperAdmin"))
-                                {
-                                    <td class="text-end pe-4">
-                                        <div class="d-flex justify-content-end gap-2">
+                                <td class="text-end pe-4">
+                                    <div class="d-flex justify-content-end gap-2">
+                                        @if (user.Role.Name != SPMD.Models.RoleName.SuperAdmin)
+                                        {
                                             <form method="post" asp-page-handler="ToggleStatus" asp-route-userId="@user.UserId">
                                                 <button type="submit" class="btn btn-sm @(user.IsActive ? "btn-outline-warning" : "btn-outline-success") rounded-pill px-3">
                                                     @(user.IsActive ? "Deactivate" : "Activate")
                                                 </button>
                                             </form>
                                             
-                                            @if (user.Username != User.Identity?.Name) // Prevent self-deletion
+                                            @if (user.Email != User.Identity?.Name)
                                             {
-                                                <form method="post" asp-page-handler="DeleteUser" asp-route-userId="@user.UserId" onsubmit="return confirm('WARNING: This will permanently remove the clinical identity and all profile data for @user.Username. Proceed?')">
+                                                <form method="post" asp-page-handler="DeleteUser" asp-route-userId="@user.UserId" onsubmit="return confirm('WARNING: This will permanently remove the clinical identity and all profile data for @user.Email. Proceed?')">
                                                     <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
                                                         Remove Identity
                                                     </button>
                                                 </form>
                                             }
-                                        </div>
-                                    </td>
-                                }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small fw-bold text-uppercase tracking-tighter">
+                                                <span class="material-symbols-outlined fs-6 align-middle me-1">verified_user</span>
+                                                System Protected
+                                            </span>
+                                        }
+                                    </div>
+                                </td>
                             </tr>
                         }
                     </tbody>
@@ -100,6 +131,91 @@
         </div>
     </div>
 </div>
+
+<!-- Register Staff Modal -->
+@if (User.IsInRole("SuperAdmin") || User.IsInRole("Admin"))
+{
+<div class="modal fade" id="registerStaffModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-xl overflow-hidden">
+            <div class="modal-header bg-primary py-4 px-4 border-0">
+                <div class="d-flex align-items-center">
+                    <span class="material-symbols-outlined text-white me-3">person_add</span>
+                    <h5 class="modal-title text-white fw-bold">Create Staff Account</h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" asp-page-handler="CreateUser">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <!-- Role Selection -->
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Role</label>
+                            <select name="NewUser.RoleId" class="form-select rounded-lg border-outline-variant" required>
+                                <option value="">-- Select Role --</option>
+                                <option value="2">Doctor</option>
+                                <option value="1">Pharmacist</option>
+                                <option value="3">Admin</option>
+                            </select>
+                        </div>
+
+                        <!-- Full Name -->
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase text-muted">First Name</label>
+                            <input type="text" name="NewUser.FirstName" class="form-control rounded-lg border-outline-variant" placeholder="e.g. John" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Last Name</label>
+                            <input type="text" name="NewUser.LastName" class="form-control rounded-lg border-outline-variant" placeholder="e.g. Smith" required />
+                        </div>
+
+                        <!-- Contact & Demographics -->
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Phone Number</label>
+                            <input type="text" name="NewUser.PhoneNumber" class="form-control rounded-lg border-outline-variant" placeholder="e.g. 9812345678" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Gender</label>
+                            <select name="NewUser.Gender" class="form-select rounded-lg border-outline-variant" required>
+                                <option value="">-- Select --</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Birth Date</label>
+                            <input type="date" name="NewUser.BirthDate" class="form-control rounded-lg border-outline-variant" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                        </div>
+
+                        <!-- Employee Identifier -->
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Hospital Employee Number</label>
+                            <input type="text" name="NewUser.HospitalEmployeeNumber" class="form-control rounded-lg border-outline-variant" placeholder="EMP-12345" required />
+                        </div>
+
+                        <!-- Account Credentials -->
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Email Address (@@gmail.com / @@hotmail.com)</label>
+                            <input type="email" name="NewUser.Email" class="form-control rounded-lg border-outline-variant" placeholder="smith@@gmail.com" required />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label small fw-bold text-uppercase text-muted">Temporary Password</label>
+                            <input type="password" name="NewUser.Password" class="form-control rounded-lg border-outline-variant" value="StaffPassword123!" required />
+                            <div class="form-text small">Default: StaffPassword123! (User will be prompted to change on first login)</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0 p-4">
+                    <button type="button" class="btn btn-outline-secondary px-4 rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4 rounded-pill fw-bold shadow-sm">Create Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+}
 
 <style>
     .rounded-xl { border-radius: 1rem !important; }

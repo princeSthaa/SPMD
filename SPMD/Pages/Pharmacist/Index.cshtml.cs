@@ -33,7 +33,7 @@ namespace SPMD.Pages.Pharmacist
 
             ExpiringBatches = await _context.MedicineBatches
                 .Include(mb => mb.Medicine)
-                .Where(mb => mb.ExpiryDate <= DateTime.UtcNow.AddDays(30) && mb.ExpiryDate > DateTime.UtcNow && mb.QuantityAvailable > 0)
+                .Where(mb => mb.Medicine != null && mb.ExpiryDate <= DateTime.UtcNow.AddDays(30) && mb.ExpiryDate > DateTime.UtcNow && mb.QuantityAvailable > 0)
                 .OrderBy(mb => mb.ExpiryDate)
                 .Take(5)
                 .ToListAsync();
@@ -41,8 +41,9 @@ namespace SPMD.Pages.Pharmacist
             RecentDispensing = await _context.DispensingRecords
                 .Include(dr => dr.Patient)
                 .Include(dr => dr.Pharmacist)
-                .Include(dr => dr.PrescriptionItem)
-                .ThenInclude(pi => pi.Medicine)
+                .Include(dr => dr.Doctor)
+                .Include(dr => dr.PrescriptionItem!)
+                    .ThenInclude(pi => pi.Medicine!)
                 .OrderByDescending(dr => dr.DispensedAt)
                 .Take(10)
                 .ToListAsync();

@@ -1,87 +1,136 @@
 @page
 @model SPMD.Pages.Patient.IndexModel
 @{
-    ViewData["Title"] = "My Dashboard";
+    ViewData["Title"] = "My Health Dashboard";
+    ViewData["IsFullWidth"] = true;
 }
 
-<div class="container mt-4">
-    <div class="row">
-        <div class="col-md-12 mb-4">
-            <h2 class="display-6">Welcome, @Model.PatientInfo?.FirstName @Model.PatientInfo?.LastName</h2>
-            <p class="text-muted">Manage your prescriptions and view your clinical history.</p>
+<div class="container-fluid px-md-5 mt-4 mb-5">
+    <!-- Header -->
+    <div class="row align-items-center mb-5 animate__animated animate__fadeIn">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center mb-2">
+                <div class="bg-primary p-3 rounded-circle me-3 shadow-sm d-flex justify-content-center align-items-center" style="width: 60px; height: 60px;">
+                    <span class="material-symbols-outlined text-white fs-2">favorite</span>
+                </div>
+                <div>
+                    <h1 class="display-5 fw-bold text-primary mb-0">Hello, @Model.PatientInfo?.FirstName</h1>
+                    <p class="text-secondary fs-5 mb-0">Welcome to your secure clinical health portal.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <span class="badge bg-light text-dark border px-3 py-2 fs-6 shadow-sm rounded-pill font-data-mono">
+                <span class="material-symbols-outlined fs-6 align-middle text-primary me-1">badge</span>
+                @Model.PatientInfo?.HealthId
+            </span>
         </div>
     </div>
 
     @if (Model.PatientInfo == null)
     {
-        <div class="alert alert-warning">
-            Your account is not yet linked to a clinical patient record. Please contact the clinic administrator.
+        <div class="alert alert-warning border-0 shadow-sm rounded-xl p-4 d-flex align-items-center">
+            <span class="material-symbols-outlined fs-2 me-3">warning</span>
+            <div>
+                <h5 class="fw-bold mb-1">Account Not Linked</h5>
+                <p class="mb-0">Your account is not yet linked to a clinical patient record. Please contact the clinic administrator to link your profile.</p>
+            </div>
         </div>
     }
     else
     {
-        <div class="row">
-            <!-- Summary Cards -->
-            <div class="col-md-4 mb-4">
-                <div class="card bg-primary text-white shadow-sm">
-                    <div class="card-body">
-                        <h5 class="card-title">Active Prescriptions</h5>
-                        <p class="display-4">@Model.Prescriptions.Count(p => p.Status == SPMD.Models.PrescriptionStatus.Issued)</p>
+        <!-- Summary Cards -->
+        <div class="row g-4 mb-5 animate__animated animate__fadeInUp">
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 rounded-xl bg-gradient-primary text-white h-100 position-relative overflow-hidden">
+                    <div class="card-body p-4 z-1">
+                        <h6 class="text-white-50 uppercase tracking-wider mb-2">Active Prescriptions</h6>
+                        <h2 class="display-3 fw-bold mb-0">@Model.Prescriptions.Count(p => p.Status == SPMD.Models.PrescriptionStatus.Issued || p.Status == SPMD.Models.PrescriptionStatus.PartiallyDispensed)</h2>
+                        <p class="mb-0 mt-2"><small>Waiting for collection</small></p>
                     </div>
+                    <span class="material-symbols-outlined position-absolute opacity-25" style="font-size: 10rem; right: -30px; bottom: -30px; z-index: 0">medication</span>
                 </div>
             </div>
-            <div class="col-md-4 mb-4">
-                <div class="card bg-danger text-white shadow-sm">
-                    <div class="card-body">
-                        <h5 class="card-title">Recorded Allergies</h5>
-                        <p class="display-4">@Model.PatientInfo.AllergyRecords.Count</p>
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 rounded-xl bg-gradient-danger text-white h-100 position-relative overflow-hidden">
+                    <div class="card-body p-4 z-1">
+                        <h6 class="text-white-50 uppercase tracking-wider mb-2">Recorded Allergies</h6>
+                        <h2 class="display-3 fw-bold mb-0">@Model.PatientInfo.AllergyRecords.Count</h2>
+                        <p class="mb-0 mt-2"><small>Active clinical warnings</small></p>
                     </div>
+                    <span class="material-symbols-outlined position-absolute opacity-25" style="font-size: 10rem; right: -30px; bottom: -30px; z-index: 0">coronavirus</span>
                 </div>
             </div>
-            <div class="col-md-4 mb-4">
-                <div class="card bg-success text-white shadow-sm">
-                    <div class="card-body">
-                        <h5 class="card-title">Dispensing Events</h5>
-                        <p class="display-4">@Model.PatientInfo.DispensingRecords.Count</p>
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 rounded-xl bg-gradient-success text-white h-100 position-relative overflow-hidden">
+                    <div class="card-body p-4 z-1">
+                        <h6 class="text-white-50 uppercase tracking-wider mb-2">Dispensing History</h6>
+                        <h2 class="display-3 fw-bold mb-0">@Model.PatientInfo.DispensingRecords.Count</h2>
+                        <p class="mb-0 mt-2"><small>Past medication fulfillments</small></p>
                     </div>
+                    <span class="material-symbols-outlined position-absolute opacity-25" style="font-size: 10rem; right: -30px; bottom: -30px; z-index: 0">inventory_2</span>
                 </div>
             </div>
         </div>
 
-        <div class="row mt-4">
+        <div class="row g-4 animate__animated animate__fadeInUp animate__delay-1s">
             <!-- Prescription List -->
             <div class="col-md-8">
-                <div class="card shadow-sm">
-                    <div class="card-header bg-white">
-                        <h4 class="mb-0">My Prescriptions</h4>
+                <div class="card shadow-sm border-0 rounded-xl bg-white h-100">
+                    <div class="card-header bg-white border-bottom p-4 d-flex justify-content-between align-items-center">
+                        <h5 class="text-primary fw-bold mb-0 d-flex align-items-center">
+                            <span class="material-symbols-outlined me-2">prescriptions</span> My Active Prescriptions
+                        </h5>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body p-0">
                         @if (Model.Prescriptions.Any())
                         {
-                            <div class="list-group list-group-flush">
-                                @foreach (var p in Model.Prescriptions)
+                            <div class="list-group list-group-flush rounded-bottom-xl">
+                                @foreach (var p in Model.Prescriptions.OrderByDescending(p => p.IssuedAt))
                                 {
-                                    <div class="list-group-item px-0 py-3">
-                                        <div class="d-flex w-100 justify-content-between">
-                                            <h5 class="mb-1 text-primary">#@p.PrescriptionNumber.Substring(0, 8)</h5>
-                                            <small class="text-muted">@p.IssuedAt.ToString("MMM dd, yyyy")</small>
-                                        </div>
-                                        <p class="mb-1"><strong>Doctor:</strong> Dr. @p.Doctor?.LastName</p>
-                                        <div class="mt-2">
-                                            @foreach (var item in p.Items)
-                                            {
-                                                <span class="badge bg-light text-dark border me-1">@item.Medicine.MedicineName (@item.Dosage)</span>
-                                            }
-                                        </div>
-                                        <div class="mt-2">
-                                            @if (p.Status == SPMD.Models.PrescriptionStatus.Issued)
-                                            {
-                                                <span class="badge bg-success">Ready for Collection</span>
-                                            }
-                                            else if (p.Status == SPMD.Models.PrescriptionStatus.Dispensed)
-                                            {
-                                                <span class="badge bg-secondary">Collected</span>
-                                            }
+                                    <div class="list-group-item p-4 border-bottom-0 border-top">
+                                        <div class="row align-items-center">
+                                            <div class="col-md-8">
+                                                <div class="d-flex w-100 justify-content-between align-items-center mb-2">
+                                                    <h5 class="mb-0 text-primary font-data-mono fw-bold">#@p.PrescriptionNumber.Substring(0, 8)</h5>
+                                                    <small class="text-muted"><span class="material-symbols-outlined fs-6 align-middle me-1">calendar_today</span>@p.IssuedAt.ToString("MMM dd, yyyy")</small>
+                                                </div>
+                                                <p class="mb-3 text-secondary">
+                                                    <span class="material-symbols-outlined fs-6 align-middle me-1">stethoscope</span>
+                                                    <strong>Prescriber:</strong> Dr. @p.Doctor?.LastName
+                                                </p>
+                                                
+                                                <div class="d-flex flex-wrap gap-2">
+                                                    @foreach (var item in p.Items)
+                                                    {
+                                                        <div class="bg-surface-container-low border rounded-pill px-3 py-1 text-dark small d-flex align-items-center shadow-sm">
+                                                            <span class="material-symbols-outlined fs-6 text-primary me-1">pill</span>
+                                                            <span class="fw-bold me-1">@item.Medicine?.MedicineName</span> 
+                                                            <span class="text-muted">(@item.Dosage)</span>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                                                <div class="mb-2">
+                                                    @if (p.Status == SPMD.Models.PrescriptionStatus.Issued)
+                                                    {
+                                                        <span class="badge bg-success-container text-success border-success px-3 py-2 rounded-pill shadow-sm">Ready for Collection</span>
+                                                    }
+                                                    else if (p.Status == SPMD.Models.PrescriptionStatus.PartiallyDispensed)
+                                                    {
+                                                        <span class="badge bg-warning-container text-warning-dark border-warning px-3 py-2 rounded-pill shadow-sm">Partially Dispensed</span>
+                                                    }
+                                                    else if (p.Status == SPMD.Models.PrescriptionStatus.Dispensed)
+                                                    {
+                                                        <span class="badge bg-secondary px-3 py-2 rounded-pill shadow-sm">Fully Collected</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-secondary px-3 py-2 rounded-pill shadow-sm">@p.Status</span>
+                                                    }
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 }
@@ -89,7 +138,10 @@
                         }
                         else
                         {
-                            <p class="text-center py-4">No prescriptions found.</p>
+                            <div class="text-center py-5">
+                                <span class="material-symbols-outlined text-muted" style="font-size: 4rem;">check_circle</span>
+                                <p class="text-muted mt-3 fs-5">You have no active prescriptions.</p>
+                            </div>
                         }
                     </div>
                 </div>
@@ -97,43 +149,75 @@
 
             <!-- Allergy List -->
             <div class="col-md-4">
-                <div class="card shadow-sm mb-4 border-danger">
-                    <div class="card-header bg-danger text-white">
-                        <h5 class="mb-0">My Allergies</h5>
+                <div class="card shadow-sm mb-4 border-0 rounded-xl">
+                    <div class="card-header bg-danger text-white p-4 border-0 rounded-top-xl d-flex align-items-center">
+                        <span class="material-symbols-outlined me-2">error</span>
+                        <h5 class="mb-0 fw-bold">Allergy Profile</h5>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body p-0">
                         @if (Model.PatientInfo.AllergyRecords.Any())
                         {
-                            <ul class="list-unstyled mb-0">
+                            <ul class="list-group list-group-flush rounded-bottom-xl">
                                 @foreach (var allergy in Model.PatientInfo.AllergyRecords)
                                 {
-                                    <li class="mb-2">
-                                        <strong>@allergy.Substance:</strong> 
-                                        <span class="text-danger">@allergy.Severity</span>
-                                        <div class="small text-muted">Reaction: @allergy.Reaction</div>
+                                    <li class="list-group-item p-4">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <h6 class="mb-0 fw-bold">@allergy.Substance</h6>
+                                            @if (allergy.Severity == SPMD.Models.SeverityLevel.Severe)
+                                            {
+                                                <span class="badge bg-danger rounded-pill px-2">Severe</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning text-dark rounded-pill px-2">@allergy.Severity</span>
+                                            }
+                                        </div>
+                                        <div class="small text-muted d-flex align-items-center mt-2">
+                                            <span class="material-symbols-outlined fs-6 me-1">sick</span>
+                                            Reaction: @allergy.Reaction
+                                        </div>
                                     </li>
                                 }
                             </ul>
                         }
                         else
                         {
-                            <p class="mb-0">No allergies recorded.</p>
+                            <div class="p-4 text-center">
+                                <span class="material-symbols-outlined text-success fs-1 mb-2">verified</span>
+                                <p class="mb-0 text-muted">No known allergies recorded.</p>
+                            </div>
                         }
                     </div>
                 </div>
 
-                <div class="card shadow-sm border-info">
-                    <div class="card-header bg-info text-white">
-                        <h5 class="mb-0">Quick Actions</h5>
-                    </div>
-                    <div class="card-body">
-                        <div class="d-grid gap-2">
-                            <a asp-page="/Medicines/Search" class="btn btn-outline-info">Search Medicine Stock</a>
-                            <a asp-page="/Account/Profile" class="btn btn-outline-secondary">Update My Profile</a>
-                        </div>
+                <div class="card shadow-sm border-0 rounded-xl bg-surface-container-low">
+                    <div class="card-body p-4 text-center">
+                        <span class="material-symbols-outlined text-primary fs-1 mb-3">health_and_safety</span>
+                        <h5 class="fw-bold text-dark">Need help?</h5>
+                        <p class="text-muted small mb-4">If your clinical information appears incorrect, please contact your primary care physician immediately.</p>
+                        <a asp-page="/Account/Profile" class="btn btn-outline-primary rounded-pill w-100 fw-bold">Review Profile</a>
                     </div>
                 </div>
             </div>
         </div>
     }
 </div>
+
+<style>
+    .rounded-xl { border-radius: 1rem !important; }
+    .rounded-top-xl { border-top-left-radius: 1rem !important; border-top-right-radius: 1rem !important; }
+    .rounded-bottom-xl { border-bottom-left-radius: 1rem !important; border-bottom-right-radius: 1rem !important; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .font-data-mono { font-family: var(--font-family-mono); }
+    
+    .bg-gradient-primary { background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%); }
+    .bg-gradient-danger { background: linear-gradient(135deg, #ef233c 0%, #d90429 100%); }
+    .bg-gradient-success { background: linear-gradient(135deg, #2a9d8f 0%, #264653 100%); }
+    
+    .bg-success-container { background-color: #ecfdf5; color: #065f46; }
+    .border-success { border: 1px solid #a7f3d0; }
+    .bg-warning-container { background-color: #fffbeb; color: #92400e; }
+    .border-warning { border: 1px solid #fde68a; }
+    .text-warning-dark { color: #854d0e; }
+</style>

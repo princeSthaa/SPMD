@@ -2,8 +2,10 @@ using SPMD.Models;
 
 namespace SPMD.Models
 {
-  public class Doctor
+  public class Doctor : IMustHaveTenant
   {
+        public int TenantId { get; set; }
+        public Tenant? Tenant { get; set; }
     public int DoctorId { get; set; }
     public int? UserId { get; set; }
     public User? User { get; set; }
@@ -18,6 +20,8 @@ namespace SPMD.Models
     public DateTime? UpdatedAt { get; set; }
 
     public List<Prescription> Prescriptions { get; set; } = new();
+    public List<DispensingRecord> DispensingRecords { get; set; } = new();
   }
 }
+
 

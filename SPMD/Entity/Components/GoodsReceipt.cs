@@ -1,0 +1,44 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
+
+namespace SPMD.Models
+{
+    public enum GoodsReceiptStatus
+    {
+        PendingVerification,
+        Verified,
+        Rejected
+    }
+
+    public class GoodsReceipt : IMustHaveTenant
+    {
+        public int TenantId { get; set; }
+        public Tenant? Tenant { get; set; }
+        public int GoodsReceiptId { get; set; }
+
+        public string ReceiptNumber { get; set; } = string.Empty; // GRN-YYYYMMDD-SEQ
+
+        public int? PurchaseOrderId { get; set; } // Nullable if received without PO
+        public PurchaseOrder? PurchaseOrder { get; set; }
+
+        public int SupplierId { get; set; }
+        public Supplier Supplier { get; set; } = null!;
+
+        public string? SupplierInvoiceNumber { get; set; }
+
+        public DateTime ReceivedDate { get; set; } = DateTime.UtcNow;
+
+        public int ReceivedByUserId { get; set; } // The Pharmacist who verified the stock
+        public User ReceivedByUser { get; set; } = null!;
+
+        [Precision(18, 2)]
+        public decimal TotalInvoiceAmount { get; set; } = 0m;
+
+        public GoodsReceiptStatus Status { get; set; } = GoodsReceiptStatus.Verified;
+
+        public List<MedicineBatch> Batches { get; set; } = new();
+    }
+}
+

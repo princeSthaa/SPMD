@@ -12,6 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.AddSignalR();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITenantProvider, TenantProvider>();
 
 builder.Services.AddDbContext<AppDbContext>(
     options => options.UseSqlServer(
@@ -88,10 +90,11 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapStaticAssets();
 app.MapRazorPages()
    .WithStaticAssets();
 app.MapHub<SPMD.Hubs.NotificationHub>("/notificationHub");
 
 app.Run();
+
+public partial class Program { }public partial class Program { }
